@@ -43,6 +43,8 @@
 #error No granule size specified
 #endif /* AARCH_MMU_GRANULE */
 
+#define MMU_DESC_ADDR_MASK (((UINT64_C(1) << 48) - 1) & ~(uintptr_t)MMU_PAGE_MASK)
+
 #define MMU_DESC_VD             (1UL << 0)  /* Descriptor is valid */
 #define MMU_DESC_TP             (1UL << 1)  /* Block or Table/Page */
 #define MMU_DESC_NS             (1UL << 5)  /* Non-secure bit */
