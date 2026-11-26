@@ -4,10 +4,11 @@
 #define AARCH64_SETJMP_H_
 
 /**
- * All callee preserved registers:
- * SP, LR, x19-x28
+ * Callee-saved registers in musl's aarch64 layout, so an EL1 and an EL0
+ * jmp_buf are the same: x19-x30, an unused word, SP, d8-d15.
+ * Programs built against this header depend on the size.
  */
-#define _JBLEN 12
+#define _JBLEN 22
 
 #ifndef __ASSEMBLER__
 
