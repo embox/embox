@@ -11,6 +11,7 @@
 #include <kernel/task/resource/thread_key_table.h>
 #include <kernel/thread/thread_local.h>
 #include <stddef.h>
+#include <string.h>
 #include <lib/libds/indexator.h>
 
 TASK_RESOURCE_DEF(task_thread_key_table_desc,
@@ -28,6 +29,7 @@ static void task_thread_key_table_init(const struct task *task,
 	index_init(&kt->indexator, 0, MODOPS_THREAD_KEY_QUANTITY,
 			kt->index_buffer);
 	mutex_init(&kt->mutex);
+	memset(kt->destructors, 0, sizeof(kt->destructors));
 }
 
 static size_t task_thread_key_table_offset;
