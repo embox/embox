@@ -95,6 +95,9 @@ __attribute__((weak)) uint64_t ns16550_clock_us(void) { return 0; }
 #define UART_IER_TE   (1U << 6) /* DMA Rx End */
 #define UART_IER_RE   (1U << 7) /* DMA Tx End */
 
+#define UART_FCR_ENABLE   (1U << 0)
+#define UART_FCR_RX_RESET (1U << 1)
+
 #define UART_LCR_PE   (1U << 3) /* Parity Enable */
 #define UART_LCR_EP   (1U << 4) /* Even Parity */
 #define UART_LCR_FP   (1U << 5) /* Force Parity */
@@ -168,7 +171,9 @@ static int ns16550_setup(struct uart *dev, const struct uart_params *params) {
 	int err = wait_tx(dev, UART_LSR_TE);
 	if (err) { return err; }
 	if (DW_APB) {
-		UART_REG_STORE(UART_FCR(dev->base_addr), 1);
+		UART_REG_CLEAR(UART_IER(dev->base_addr), UART_IER_DR | UART_IER_RLS);
+		/* Clear the pending RX timeout before enabling receive interrupts. */
+		UART_REG_STORE(UART_FCR(dev->base_addr), UART_FCR_ENABLE | UART_FCR_RX_RESET);
 		(void)UART_REG_LOAD(dev->base_addr + 0x7c);
 	}
 

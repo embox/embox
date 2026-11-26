@@ -22,6 +22,7 @@ module uart_repo_static extends uart_repo {
 
 @DefaultImpl(core_tty)
 abstract module core {
+	option number rx_buff_size = 8
 	option string log_level="LOG_ERR"
 
 	source "uart_dev.c"
