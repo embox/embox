@@ -84,16 +84,23 @@ struct fb_info *fb_create(const struct fb_ops *ops, char *map_base, size_t map_s
 
 		info = &dev->info;
 
-		info->id = fb_count++;
+		memset(info, 0, sizeof(*info));
+		info->id = fb_count;
 		dlist_init(&dev->link);
-		dlist_add_next(&dev->link, &fb_list);
+
 		info->screen_base = map_base;
 		info->screen_size = map_size;
 
 		memcpy(&info->ops, ops, sizeof(struct fb_ops));
 		fb_ops_fixup(&info->ops);
-		fb_update_current_var(info);
-		fb_devfs_create(info, map_base, map_size);
+		if ((ops->fb_get_var && fb_update_current_var(info)) ||
+				fb_devfs_create(info, map_base, map_size)) {
+			pool_free(&fb_pool, dev);
+			info = NULL;
+			goto out;
+		}
+		dlist_add_next(&dev->link, &fb_list);
+		++fb_count;
 	}
 out:
 	mutex_unlock(&fb_static);
@@ -152,6 +159,28 @@ int fb_set_var(struct fb_info *info, const struct fb_var_screeninfo *var) {
 int fb_get_var(struct fb_info *info, struct fb_var_screeninfo *var) {
 	memcpy(var, &info->var, sizeof(struct fb_var_screeninfo));
 	return 0;
+}
+
+int fb_get_fix(struct fb_info *info, struct fb_fix_screeninfo *fix) {
+	if (!info || !fix) { return -EINVAL; }
+	memset(fix, 0, sizeof(*fix));
+	fix->smem_start = (uintptr_t)info->screen_base;
+	fix->smem_len = info->screen_size;
+	fix->line_length = info->var.xres * (info->var.bits_per_pixel / 8);
+	fix->visual = 2;
+	return info->ops.fb_get_fix ? info->ops.fb_get_fix(info, fix) : 0;
+}
+
+int fb_update(struct fb_info *info, const struct fb_update_area *area) {
+	if (!info || !area || !area->w || !area->h || area->x >= info->var.xres ||
+			area->y >= info->var.yres || area->w > info->var.xres - area->x ||
+			area->h > info->var.yres - area->y) { return -EINVAL; }
+	return info->ops.fb_update ? info->ops.fb_update(info, area) : -ENOSYS;
+}
+
+int fb_blank(struct fb_info *info, int blank) {
+	if (!info || blank < 0 || blank > 4) { return -EINVAL; }
+	return info->ops.fb_blank ? info->ops.fb_blank(info, blank) : -ENOSYS;
 }
 
 void fb_copyarea(struct fb_info *info, const struct fb_copyarea *area) {
