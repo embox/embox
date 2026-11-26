@@ -15,13 +15,15 @@
 #define BAUD_RATE OPTION_GET(NUMBER, baud_rate)
 #define TTY_NAME  ttyS1
 
-extern irq_return_t uart_irq_handler(unsigned int irq_nr, void *data);
+extern irq_return_t ns16550_irq_handler(unsigned int irq_nr, void *data);
 
 extern const struct uart_ops ns16550_uart_ops;
 
 static struct uart ns16550_ttyS1 = {
+    .dev_name = MACRO_STRING(TTY_NAME),
     .uart_ops = &ns16550_uart_ops,
     .irq_num = IRQ_NUM,
+    .irq_handler = ns16550_irq_handler,
     .base_addr = BASE_ADDR,
     .params = ((struct uart_params){
         .baud_rate = BAUD_RATE,
@@ -32,6 +34,6 @@ static struct uart ns16550_ttyS1 = {
 
 PERIPH_MEMORY_DEFINE(ns16550, BASE_ADDR, 0x1000);
 
-STATIC_IRQ_ATTACH(IRQ_NUM, uart_irq_handler, &ns16550_ttyS1);
+STATIC_IRQ_ATTACH(IRQ_NUM, ns16550_irq_handler, &ns16550_ttyS1);
 
 TTYS_DEF(TTY_NAME, &ns16550_ttyS1);

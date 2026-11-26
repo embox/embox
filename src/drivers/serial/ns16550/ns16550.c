@@ -6,12 +6,18 @@
  * @date    12.10.2012
  */
 #include <assert.h>
+#include <errno.h>
+#include <kernel/irq.h>
 #include <stdint.h>
 
 #include <drivers/common/memory.h>
 #include <drivers/serial/uart_dev.h>
 #include <framework/mod/options.h>
 #include <hal/reg.h>
+
+#define DW_APB OPTION_GET(BOOLEAN, dw_apb)
+
+__attribute__((weak)) uint64_t ns16550_clock_us(void) { return 0; }
 
 #define CLK_FREQ     OPTION_GET(NUMBER, clk_freq)
 #define REG_WIDTH    OPTION_GET(NUMBER, reg_width)
@@ -130,11 +136,44 @@ static inline int uart_setup_hw(struct uart *dev) {
 }
 #endif /* USE_BOARD_CONF */
 
+static int wait_tx(struct uart *dev, uint32_t mask) {
+	uint64_t start = ns16550_clock_us();
+	unsigned left = OPTION_GET(NUMBER, poll_limit);
+	unsigned bounded = left;
+	uint64_t timeout = OPTION_GET(NUMBER, tx_timeout_us);
+	while (!(UART_REG_LOAD(UART_LSR(dev->base_addr)) & mask)) {
+		if ((bounded && !--left) || (timeout && ns16550_clock_us() - start >= timeout)) {
+			/* Recheck readiness after a deadline check that can span preemption. */
+			return (UART_REG_LOAD(UART_LSR(dev->base_addr)) & mask) ? 0 : -ETIMEDOUT;
+		}
+	}
+	return 0;
+}
+
+irq_return_t ns16550_irq_handler(unsigned int irq, void *data) {
+	struct uart *dev = data;
+	extern irq_return_t uart_irq_handler(unsigned int, void *);
+	if (DW_APB) {
+		uint32_t iir = UART_REG_LOAD(UART_ISR(dev->base_addr));
+		if ((iir & 15) == 7) {
+			(void)UART_REG_LOAD(dev->base_addr + 0x7c);
+			return IRQ_HANDLED;
+		}
+		(void)UART_REG_LOAD(UART_LSR(dev->base_addr));
+	}
+	return uart_irq_handler(irq, data);
+}
+
 static int ns16550_setup(struct uart *dev, const struct uart_params *params) {
-	while (!(UART_REG_LOAD(UART_LSR(dev->base_addr)) & UART_LSR_TE)) {}
+	int err = wait_tx(dev, UART_LSR_TE);
+	if (err) { return err; }
+	if (DW_APB) {
+		UART_REG_STORE(UART_FCR(dev->base_addr), 1);
+		(void)UART_REG_LOAD(dev->base_addr + 0x7c);
+	}
 
 	if (params->uart_param_flags & UART_PARAM_FLAGS_USE_IRQ) {
-		UART_REG_ORIN(UART_IER(dev->base_addr), UART_IER_DR);
+		UART_REG_ORIN(UART_IER(dev->base_addr), UART_IER_DR | (DW_APB ? UART_IER_RLS : 0));
 	}
 
 #if CLK_FREQ
@@ -157,19 +196,20 @@ static int ns16550_setup(struct uart *dev, const struct uart_params *params) {
 }
 
 static int ns16550_irq_en(struct uart *dev, const struct uart_params *params) {
-	UART_REG_ORIN(UART_IER(dev->base_addr), UART_IER_DR);
+	UART_REG_ORIN(UART_IER(dev->base_addr), UART_IER_DR | (DW_APB ? UART_IER_RLS : 0));
 
 	return 0;
 }
 
 static int ns16550_irq_dis(struct uart *dev, const struct uart_params *params) {
-	UART_REG_CLEAR(UART_IER(dev->base_addr), UART_IER_DR);
+	UART_REG_CLEAR(UART_IER(dev->base_addr), UART_IER_DR | (DW_APB ? UART_IER_RLS : 0));
 
 	return 0;
 }
 
 static int ns16550_putc(struct uart *dev, int ch) {
-	while (!(UART_REG_LOAD(UART_LSR(dev->base_addr)) & UART_LSR_THRE)) {}
+	int err = wait_tx(dev, UART_LSR_THRE);
+	if (err) { return err; }
 
 	UART_REG_STORE(UART_THR(dev->base_addr), ch);
 
