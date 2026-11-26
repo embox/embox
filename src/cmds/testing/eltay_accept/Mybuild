@@ -1,0 +1,13 @@
+package embox.cmd.testing
+
+@AutoCmd
+@Cmd(name="eltay_accept", help="Validate ELTAY CPU0, memory and UART")
+module eltay_accept {
+	option number worker_priority = 0
+	source "eltay_accept.c"
+	depends platform.elron.eltay_sc_liveness
+	depends embox.arch.aarch64.mmu
+	depends embox.mem.phymem
+	depends embox.kernel.thread.core
+	depends embox.compat.posix.file_system
+}
