@@ -10,6 +10,8 @@
 
 #include <stdint.h>
 
+#include <config/embox/driver/interrupt/gicv3.h>
+
 #include <hal/cpu.h>
 
 #include "gic_base.h"
@@ -21,15 +23,15 @@
 #define GICR_FRAME_SZ      0x10000
 #define GICR_STRIDE        (2 * GICR_FRAME_SZ) /* RD_base + SGI_base */
 
-/* The GICR_* registers below address the redistributor of the calling CPU:
- * a constant with one CPU, a lookup with several */
-#ifdef SMP
+/* The GICR_* registers below address the redistributor of the calling CPU.
+ * RD_BASE controls the redistributor and SGI_BASE holds SGI/PPI state. */
+#if defined(SMP) || OPTION_MODULE_GET(embox__driver__interrupt__gicv3, NUMBER, gicr_size)
 extern uintptr_t gicv3_rd_base(void);
-#define RD_BASE            gicv3_rd_base()  /* For controlling the overall behavior of the Redistributor */
-#define SGI_BASE           (gicv3_rd_base() + GICR_FRAME_SZ) /* For controlling and generating PPIs and SGIs */
+#define RD_BASE gicv3_rd_base()
+#define SGI_BASE (gicv3_rd_base() + GICR_FRAME_SZ)
 #else
-#define RD_BASE            GICR_BASE  /* For controlling the overall behavior of the Redistributor */
-#define SGI_BASE           (GICR_BASE + GICR_FRAME_SZ) /* For controlling and generating PPIs and SGIs */
+#define RD_BASE GICR_BASE
+#define SGI_BASE (GICR_BASE + GICR_FRAME_SZ)
 #endif
 
 #define GICD_TYPER2        (GICD_BASE + 0x000C) /* Interrupt controller Type Register 2 */
