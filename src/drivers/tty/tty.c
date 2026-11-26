@@ -340,7 +340,7 @@ int tty_out_getc(struct tty *t) {
 
 	tty_notify(t, POLLOUT);
 
-	return (int)ch;
+	return (unsigned char)ch;
 }
 
 int tty_out_buf(struct tty *t, void *buf, size_t len) {
