@@ -100,6 +100,8 @@ SECTIONS {
 		*(.sbss)
 		*(.sbss.*)
 		*(.bss.[a-zA-Z0-9_-]*) /* this hell is to exclude '.bss..reserve'. */
+		/* Collect Clang's local BSS sections without .bss..reserve. */
+		*(.bss..L*)
 		/* *(.tbss) */
 		/* *(.tbss.*) */
 
