@@ -63,6 +63,7 @@ extern struct char_dev *char_dev_iterate(struct char_dev *cdev);
 extern struct char_dev *char_dev_find(const char *name);
 extern int char_dev_rename(struct char_dev *cdev, const char *new_name);
 extern int char_dev_register(struct char_dev *cdev);
+extern int char_dev_notify_register(struct char_dev *cdev);
 extern int char_dev_unregister(struct char_dev *cdev);
 extern void char_dev_init(struct char_dev *cdev, const char *name,
     const struct char_dev_ops *ops);
