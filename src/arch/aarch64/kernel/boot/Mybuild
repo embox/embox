@@ -1,6 +1,10 @@
 package embox.arch.aarch64
 
-module reset_handler {
+@DefaultImpl(generic_reset_handler)
+abstract module reset_handler {
+}
+
+module generic_reset_handler extends reset_handler {
 	source "reset_handler.S"
 
 	@NoRuntime depends embox.arch.aarch64.cache
