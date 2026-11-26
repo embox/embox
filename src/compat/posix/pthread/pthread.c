@@ -55,6 +55,8 @@ int pthread_attr_getscope(const pthread_attr_t *attr, int *contentionscope) {
 */
 int pthread_attr_init(pthread_attr_t *attr) {
 	attr->flags = 0;
+	attr->stack = NULL;
+	attr->stack_size = THREAD_DEFAULT_STACK_SIZE;
 
 	if (pthread_attr_setdetachstate(attr, 0)) {
 		return -EINVAL;
