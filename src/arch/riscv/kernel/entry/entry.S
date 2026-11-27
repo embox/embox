@@ -16,17 +16,17 @@
 
 #define TVEC_ALIGNMENT OPTION_GET(NUMBER, tvec_alignment)
 
-#define __context_status_offset (CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 0)
-#define __context_epc_offset    (CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 1)
-#define __context_ra_offset     (CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 2)
-#define __context_sp_offset     (CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 3)
+#define __context_status_offset (CALLER_SAVED_REGS_SIZE + CALLEE_SAVED_REGS_SIZE + REG_SIZE_X * 0)
+#define __context_epc_offset    (CALLER_SAVED_REGS_SIZE + CALLEE_SAVED_REGS_SIZE + REG_SIZE_X * 1)
+#define __context_ra_offset     (CALLER_SAVED_REGS_SIZE + CALLEE_SAVED_REGS_SIZE + REG_SIZE_X * 2)
+#define __context_sp_offset     (CALLER_SAVED_REGS_SIZE + CALLEE_SAVED_REGS_SIZE + REG_SIZE_X * 3)
 
 /* The stack pointer must always be 16-byte aligned when a function is entered */
 #if defined(__EMBOX_PLATFORM__esp32c5__)
 #define __context_cause_offset (CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 4)
 #define __context_size binalign_bound((CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 5), 16)
 #else
-#define __context_size binalign_bound((CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 4), 16)
+#define __context_size binalign_bound((CALLER_SAVED_REGS_SIZE + CALLEE_SAVED_REGS_SIZE + REG_SIZE_X * 4), 16)
 #endif
 
 .section .text
@@ -61,6 +61,7 @@ riscv_trap_handler:
 
 	/* Store caller-saved F registers */
 	store_caller_saved_f base=sp, offset=0
+	store_callee_saved_f base=sp, offset=CALLER_SAVED_REGS_SIZE
 
 	/* [m|s]status.FS = Clean */
 	lui     t1, ((CSR_STATUS_FS_DIRTY ^ CSR_STATUS_FS_CLEAN) >> 12)
@@ -108,6 +109,7 @@ riscv_trap_exit:
 
 	/* Load caller-saved F registers */
 	load_caller_saved_f base=sp, offset=0
+	load_callee_saved_f base=sp, offset=CALLER_SAVED_REGS_SIZE
 3:
 #endif
 
