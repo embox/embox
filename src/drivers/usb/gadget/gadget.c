@@ -38,7 +38,12 @@ static void usb_gadget_reconfigure(struct usb_gadget *gadget) {
 
 		assert(f->ugf_ops && f->ugf_ops->ugfo_probe);
 		res = f->ugf_ops->ugfo_probe(gadget);
-		assert(res == 0);
+		if (res != 0) {
+			assert(res == 0);
+			while (1) {};
+			break;
+			
+		}
 	}
 }
 

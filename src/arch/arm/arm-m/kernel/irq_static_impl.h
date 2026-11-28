@@ -24,7 +24,7 @@
 	__attribute__((naked)) void _static_hnd(void) {                   \
 		__asm__ __volatile__ (                                        \
 			"    push {lr}                                     \n"    \
-			"    bl "MACRO_STRING(IRQ_HND_NAME(_static_hnd))"  \n"    \
+			"    bl " MACRO_STRING(IRQ_HND_NAME(_static_hnd))"  \n"    \
 			"    pop {lr}                                      \n"    \
 			"    b arm_m_irq_exit                              \n"    \
 			: : :                                                     \
