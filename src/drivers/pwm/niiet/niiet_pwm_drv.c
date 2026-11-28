@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include <errno.h>
 #include <assert.h>
+#include <stdio.h>
 
 #include <hal/system.h>
 
