@@ -8,6 +8,7 @@
 #include <drivers/serial/uart_dev.h>
 #include <drivers/tty.h>
 #include <drivers/ttys.h>
+#include <framework/mod/options.h>
 
 static struct uart *tty2uart(struct tty *tty) {
 	struct serial_dev *tu;
@@ -23,8 +24,13 @@ static void uart_out_wake(struct tty *t) {
 
 	irq_lock();
 
-	while ((ich = tty_out_getc(t)) != -1)
-		uart_putc(uart_dev, (char)ich);
+	while ((ich = tty_out_getc(t)) != -1) {
+		uart_putc(uart_dev, ich);
+		if (OPTION_GET(BOOLEAN, tx_irq_between_bytes)) {
+			irq_unlock();
+			irq_lock();
+		}
+	}
 
 	irq_unlock();
 }

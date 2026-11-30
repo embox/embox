@@ -136,11 +136,14 @@ mmu_ctx_t mmu_create_context(uintptr_t *pgd) {
 }
 
 void mmu_set_context(mmu_ctx_t ctx) {
+	dsb(ishst);
 	/* Set base address of translation table 0 */
 	ARCH_REG_STORE(TTBR0_EL1, ctx);
 
 	/* Set base address of translation table 1 */
 	ARCH_REG_STORE(TTBR1_EL1, ctx);
+	isb();
+	mmu_flush_tlb();
 }
 
 uintptr_t *mmu_get_root(mmu_ctx_t ctx) {
@@ -148,7 +151,10 @@ uintptr_t *mmu_get_root(mmu_ctx_t ctx) {
 }
 
 void mmu_flush_tlb(void) {
-	ARCH_REG_STORE(TLBI_VMALLE1, 0);
+	dsb(ishst);
+	__asm__ volatile("tlbi vmalle1is" : : : "memory");
+	dsb(ish);
+	isb();
 }
 
 mmu_vaddr_t mmu_get_fault_address(void) {
@@ -161,7 +167,7 @@ uintptr_t *mmu_get(int lvl, uintptr_t *entry) {
 		return 0;
 	}
 
-	return (uintptr_t *)(*entry & ~MMU_PAGE_MASK);
+	return (uintptr_t *)(*entry & MMU_DESC_ADDR_MASK);
 }
 
 void mmu_set(int lvl, uintptr_t *entry, uintptr_t value) {
@@ -198,7 +204,7 @@ uintptr_t mmu_pte_pack(uintptr_t addr, int prot) {
 	if (addr & MMU_PAGE_MASK) {
 		log_error("address %p doesn't match mask %p", (void *)addr,
 		    (void *)MMU_PAGE_MASK);
-		addr &= MMU_PAGE_MASK;
+		addr &= ~(uintptr_t)MMU_PAGE_MASK;
 	}
 
 	pte = addr | MMU_DESC_VD | MMU_DESC_TP | MMU_DESC_AF;
@@ -235,6 +241,11 @@ uintptr_t mmu_pte_pack(uintptr_t addr, int prot) {
 int mmu_pte_set(uintptr_t *entry, uintptr_t value) {
 	assert(entry);
 
+	/* Break valid mappings before changing their address or attributes. */
+	if ((*entry & MMU_DESC_VD) && *entry != value) {
+		*entry = 0;
+		mmu_flush_tlb();
+	}
 	*entry = value;
 
 	return 0;
@@ -296,5 +307,5 @@ uintptr_t mmu_pte_unpack(uintptr_t pte, int *flags) {
 		log_error("Corrupted PTE cache properties");
 	}
 
-	return pte & ~MMU_PAGE_MASK;
+	return pte & MMU_DESC_ADDR_MASK;
 }

@@ -24,7 +24,7 @@ static uint32_t dcache_get_line_size(void) {
 
 void dcache_inval(const void *data, size_t size) {
 	uint64_t start, end;
-	uint32_t line_size;
+	uint64_t line_size;
 
 	start = (uint64_t)(uintptr_t)data;
 	end = (uint64_t)(uintptr_t)data + size;
@@ -40,7 +40,7 @@ void dcache_inval(const void *data, size_t size) {
 
 void dcache_flush(const void *data, size_t size) {
 	uint64_t start, end;
-	uint32_t line_size;
+	uint64_t line_size;
 
 	start = (uint64_t)(uintptr_t)data;
 	end = (uint64_t)(uintptr_t)data + size;

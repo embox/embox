@@ -9,12 +9,14 @@
 #define UART_DEVICE_H_
 
 #include <stdint.h>
+#include <framework/mod/options.h>
+#include <config/embox/driver/serial/core.h>
 #include <lib/libds/dlist.h>
 #include <lib/libds/ring_buff.h>
 #include <kernel/irq.h>
 
 #define UART_NAME_MAXLEN  8
-#define UART_RX_BUFF_SZ   8
+#define UART_RX_BUFF_SZ OPTION_MODULE_GET(embox__driver__serial__core, NUMBER, rx_buff_size)
 
 #define UART_STATE_OPEN      (1 << 0)
 /*

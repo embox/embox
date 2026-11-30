@@ -40,7 +40,7 @@ int vmem_map_kernel(void) {
 	kernel_map_start = (uintptr_t) min(
 			min(&_text_vma, &_data_vma),
 			min(&_rodata_vma, &_bss_vma)
-		) & ~MMU_PAGE_MASK;
+		) & ~(uintptr_t)MMU_PAGE_MASK;
 
 	kernel_map_end = (uintptr_t) max(
 			max(&_text_vma + (size_t) &_text_len,

@@ -5,6 +5,9 @@ module ns16550 {
 	option number reg_width=4
 	option number clk_freq=0
 	option boolean use_bconf=false
+	option boolean dw_apb=false
+	option number tx_timeout_us=0
+	option number poll_limit=0
 
 	source "ns16550.c"
 
