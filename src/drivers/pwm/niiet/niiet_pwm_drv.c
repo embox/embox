@@ -315,6 +315,8 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
     req.dr_callback = niiet_pwm_dma_callback;
     req.dr_data = &priv->dma_data[chan_num];
 
+    capcom_reg->CAPCOM_VAL = duty_ns[0];
+
 	req.dr_src = (uintptr_t)(void *)duty_ns;
 	req.dr_src_width = 4;
 	req.dr_src_inc = 4;
