@@ -34,29 +34,32 @@ static void *fb_dev_direct_access(struct char_dev *cdev, off_t off, size_t len) 
 
 	assert(info);
 
-	return info->screen_base;
+	if (off < 0 || !len || (uint64_t)off > info->screen_size ||
+			len > info->screen_size - (size_t)off) { return NULL; }
+	return info->screen_base + off;
 }
 
 static int fb_dev_ioctl(struct char_dev *cdev, int request, void *data) {
-	struct fb_fix_screeninfo *finfo;
 	struct fb_info *info;
 
 	info = ((struct fb_dev *)cdev)->info;
 
 	assert(info);
-	assert(data);
+	if (request == FBIOBLANK) { return fb_blank(info, (intptr_t)data); }
+	if (!data) { return -EINVAL; }
 
 	switch (request) {
 	case FBIOGET_VSCREENINFO:
 		memcpy(data, &info->var, sizeof(struct fb_var_screeninfo));
 		break;
 	case FBIOGET_FSCREENINFO:
-		finfo = data;
-		finfo->line_length = info->var.xres * (info->var.bits_per_pixel / 8);
-		finfo->smem_start = (uintptr_t)info->screen_base;
-		finfo->smem_len = info->screen_size;
-		break;
+		return fb_get_fix(info, data);
+	case FBIO_UPDATE:
+		return fb_update(info, data);
 	default:
+		if (info->ops.fb_ioctl) {
+			return info->ops.fb_ioctl(info, request, data);
+		}
 		return -ENOSYS;
 	}
 
@@ -71,6 +74,7 @@ static ssize_t fb_dev_read(struct char_dev *cdev, void *buf, size_t nbyte,
 
 	assert(info);
 
+	if (nbyte > info->screen_size) { return -EINVAL; }
 	memcpy(buf, info->screen_base, nbyte);
 
 	return nbyte;
@@ -84,6 +88,7 @@ static ssize_t fb_dev_write(struct char_dev *cdev, const void *buf,
 
 	assert(info);
 
+	if (nbyte > info->screen_size) { return -EINVAL; }
 	memcpy(info->screen_base, buf, nbyte);
 
 	return nbyte;

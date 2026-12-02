@@ -79,6 +79,11 @@ struct char_dev *char_dev_find(const char *name) {
 	return NULL;
 }
 
+__attribute__((weak)) int char_dev_notify_register(struct char_dev *cdev) {
+	(void)cdev;
+	return 0;
+}
+
 int char_dev_register(struct char_dev *cdev) {
 	int err;
 
@@ -90,6 +95,10 @@ int char_dev_register(struct char_dev *cdev) {
 	}
 
 	dlist_add_next(&cdev->list_item, __char_dev_registry);
+	if ((err = char_dev_notify_register(cdev))) {
+		dlist_del_init(&cdev->list_item);
+		return err;
+	}
 
 	return 0;
 }

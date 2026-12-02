@@ -106,6 +106,10 @@ struct fb_fix_screeninfo {
 	uint16_t reserved[2];      /* Reserved for future compatibility */
 };
 
+struct fb_update_area {
+	uint32_t x, y, w, h;
+};
+
 struct fb_copyarea {
 	uint32_t dx;
 	uint32_t dy;
@@ -160,6 +164,12 @@ struct fb_ops {
 	void (*fb_imageblit)(struct fb_info *info, const struct fb_image *image);
 	void (*fb_cursor)(struct fb_info *info, const struct fb_cursor *cursor);
 	int (*fb_set_base)(struct fb_info *info, void *new_base);
+	/* A request fb_dev does not know itself. -ENOSYS if the driver does not
+	 * know it either; NULL is the same as answering that to everything. */
+	int (*fb_ioctl)(struct fb_info *info, int request, void *data);
+	int (*fb_get_fix)(struct fb_info *, struct fb_fix_screeninfo *);
+	int (*fb_update)(struct fb_info *, const struct fb_update_area *);
+	int (*fb_blank)(struct fb_info *, int);
 };
 
 struct fb_info {
@@ -183,6 +193,10 @@ extern void fb_delete(struct fb_info *info);
 extern struct fb_info *fb_lookup(int id);
 extern int fb_set_var(struct fb_info *info, const struct fb_var_screeninfo *var);
 extern int fb_get_var(struct fb_info *info, struct fb_var_screeninfo *var);
+
+extern int fb_get_fix(struct fb_info *, struct fb_fix_screeninfo *);
+extern int fb_update(struct fb_info *, const struct fb_update_area *);
+extern int fb_blank(struct fb_info *, int);
 
 extern void fb_copyarea(struct fb_info *info, const struct fb_copyarea *area);
 extern void fb_fillrect(struct fb_info *info, const struct fb_fillrect *rect);

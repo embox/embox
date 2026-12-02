@@ -11,6 +11,7 @@
 
 #include <fs/fs_driver.h>
 #include <fs/vfs.h>
+#include <fs/mount.h>
 #include <fs/inode.h>
 #include <fs/inode_operation.h>
 #include <fs/dir_context.h>
@@ -112,3 +113,15 @@ struct block_dev *bdev_by_path(const char *source) {
 	return dev_module_to_bdev(devmod);
 }
 
+
+int char_dev_notify_register(struct char_dev *cdev) {
+	struct path parent, child;
+	if (!mount_table()) { return 0; }
+	if (vfs_lookup("/dev", &parent) || !parent.node) { return 0; }
+	if_mounted_follow_down(&parent);
+	if (!parent.node->i_sb || strcmp(parent.node->i_sb->fs_drv->name, "devfs")) { return 0; }
+	vfs_create_child(&parent, cdev->name, S_IFCHR | S_IRALL | S_IWALL, &child);
+	if (!child.node) { return -ENOMEM; }
+	inode_priv_set(child.node, cdev);
+	return 0;
+}
