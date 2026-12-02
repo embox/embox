@@ -8,26 +8,27 @@
 
 #include <stdint.h>
 
-#include <drivers/clk/bmcu_cru_drv.h>
 #include <drivers/gpio.h>
 #include <hal/reg.h>
 #include <kernel/irq.h>
 
 #include <framework/mod/options.h>
-#include <config/board_config.h>
+//#include <config/board_config.h>
 
 #define GPIO_CHIP_ID     OPTION_GET(NUMBER, gpio_chip_id)
 #define GPIO_PINS_NUMBER 16
-
-#define GPIOA ((volatile struct gpio_regs *)CONF_GPIO_PORT_A_REGION_BASE)
-#define GPIOB ((volatile struct gpio_regs *)CONF_GPIO_PORT_B_REGION_BASE)
-#define GPIOC ((volatile struct gpio_regs *)CONF_GPIO_PORT_C_REGION_BASE)
 
 
 struct gpio_regs {
     volatile uint32_t DR;               /*!< Data                                   Address offset: 0x00 */
     volatile uint32_t DDR;              /*!< Direction                              Address offset: 0x04 */
 };
+
+static struct gpio_regs skeleton_gpio_regs[3];
+
+#define GPIOA ((volatile struct gpio_regs *)&skeleton_gpio_regs[0])
+#define GPIOB ((volatile struct gpio_regs *)&skeleton_gpio_regs[1])
+#define GPIOC ((volatile struct gpio_regs *)&skeleton_gpio_regs[2])
 
 static const struct gpio_chip skeleton_gpio_chip;
 
@@ -49,29 +50,11 @@ static inline volatile struct gpio_regs *skeleton_gpio_get_gpio_port(int port) {
 
 static int skeleton_gpio_setup_mode(unsigned int port, gpio_mask_t pins, uint32_t mode) {
 	volatile struct gpio_regs *gpio_regs;
-	char *clk_name;
 
 	gpio_regs = skeleton_gpio_get_gpio_port(port);
 	if (gpio_regs == NULL) {
 		return -1;
 	}
-
-	switch (port) {
-	case 0:
-		clk_name = CONF_GPIO_PORT_A_CLK_ENABLE();
-		break;
-	case 1:
-		clk_name = CONF_GPIO_PORT_B_CLK_ENABLE();
-		break;
-	case 2:
-		clk_name = CONF_GPIO_PORT_C_CLK_ENABLE();
-		break;
-	default:
-		return -1;
-	}
-
-	/* Enable port */
-	clk_enable(clk_name);
 
 	if (mode & GPIO_MODE_IN) {
 		gpio_regs->DDR |= pins;
@@ -89,8 +72,7 @@ static int skeleton_gpio_setup_mode(unsigned int port, gpio_mask_t pins, uint32_
 		for (int i = 0; i < GPIO_PINS_NUMBER; i++) {
 			if (pins & (1 << i)) {
 				/* Enable ALTFUNC */
-				uint32_t alt = GPIO_MODE_ALT_GET(mode);
-				bmcu_cru_pin_altfunc_set(port, i, alt);
+				//uint32_t alt = GPIO_MODE_ALT_GET(mode);
 
 			}
 		}

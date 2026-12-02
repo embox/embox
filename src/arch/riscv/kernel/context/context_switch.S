@@ -10,8 +10,8 @@
 #include <asm/csr.h>
 #include <asm/context.h>
 
-#define __context_status_offset (CALLEE_SAVED_REGS_SIZE + REG_SIZE_X * 0)
-#define __context_fcsr_offset   (CALLEE_SAVED_REGS_SIZE + REG_SIZE_X * 1)
+#define __context_status_offset (CALLEE_SAVED_REGS_SIZE + CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 0)
+#define __context_fcsr_offset   (CALLEE_SAVED_REGS_SIZE + CALLER_SAVED_REGS_SIZE + REG_SIZE_X * 1)
 
 .section .text
 .global context_switch
@@ -37,6 +37,7 @@ context_switch:
 
 	/* Store callee-saved F registers */
 	store_callee_saved_f base=a0, offset=0
+	store_caller_saved_f base=a0, offset=CALLEE_SAVED_REGS_SIZE
 1:
 #endif
 
@@ -51,6 +52,7 @@ context_switch:
 
 	/* Load callee-saved F registers */
 	load_callee_saved_f base=a1, offset=0
+	load_caller_saved_f base=a1, offset=CALLEE_SAVED_REGS_SIZE
 
 	/* Load fcsr register */
 	lw      t0, __context_fcsr_offset(a1)

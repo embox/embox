@@ -16,6 +16,7 @@
 /* All callee-saved and [m|s]status registers */
 struct context {
 	struct callee_saved_regs r;
+	struct caller_saved_regs r2; /* XXX */
 	unsigned long status;
 #ifdef __riscv_f
 	uint32_t fcsr;
