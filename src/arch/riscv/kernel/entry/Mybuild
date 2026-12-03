@@ -6,12 +6,9 @@ module entry {
 
 	@IncludeExport(path="riscv")
 	source "exception.h"
+	source "exception.c"
 
 	source "entry.S"
 	source "exc_handler.c"
 	source "irq_handler.c"
-}
-
-module exception_table {
-	source "exception_table.c"
 }

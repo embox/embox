@@ -18,12 +18,13 @@ void context_init(struct context *ctx, unsigned int flags,
     void (*routine_fn)(void), void *sp) {
 	memset(ctx, 0, sizeof(*ctx));
 
-	ctx->r.sp = (unsigned long)sp;
-	ctx->r.ra = (unsigned long)routine_fn;
+	ctx->sp = (unsigned long)sp;
+	ctx->ra = (unsigned long)routine_fn;
 	ctx->status = csr_read(CSR_STATUS);
 
 #ifdef __riscv_f
 	ctx->status &= ~CSR_STATUS_FS_USED;
+	ctx->fcsr = 0;
 #endif
 
 	if (flags & CONTEXT_IRQDISABLE) {
