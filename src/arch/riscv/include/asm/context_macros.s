@@ -10,11 +10,6 @@
 #error "Do not include this file directly!"
 #endif
 
-#define __caller_saved_x_base    (REG_SIZE_F * 20)
-#define __callee_saved_x_base    (REG_SIZE_F * 12)
-#define __caller_saved_f_base    0
-#define __callee_saved_f_base    0
-
 /* Offsets of caller-saved X registers */
 #define __caller_saved_a0_offset   (REG_SIZE_X * 0)
 #define __caller_saved_a1_offset   (REG_SIZE_X * 1)
@@ -33,20 +28,18 @@
 #define __caller_saved_t6_offset   (REG_SIZE_X * 14)
 
 /* Offsets of callee-saved X registers */
-#define __callee_saved_ra_offset   (REG_SIZE_X * 0)
-#define __callee_saved_sp_offset   (REG_SIZE_X * 1)
-#define __callee_saved_s0_offset   (REG_SIZE_X * 2)
-#define __callee_saved_s1_offset   (REG_SIZE_X * 3)
-#define __callee_saved_s2_offset   (REG_SIZE_X * 4)
-#define __callee_saved_s3_offset   (REG_SIZE_X * 5)
-#define __callee_saved_s4_offset   (REG_SIZE_X * 6)
-#define __callee_saved_s5_offset   (REG_SIZE_X * 7)
-#define __callee_saved_s6_offset   (REG_SIZE_X * 8)
-#define __callee_saved_s7_offset   (REG_SIZE_X * 9)
-#define __callee_saved_s8_offset   (REG_SIZE_X * 10)
-#define __callee_saved_s9_offset   (REG_SIZE_X * 11)
-#define __callee_saved_s10_offset  (REG_SIZE_X * 12)
-#define __callee_saved_s11_offset  (REG_SIZE_X * 13)
+#define __callee_saved_s0_offset   (REG_SIZE_X * 0)
+#define __callee_saved_s1_offset   (REG_SIZE_X * 1)
+#define __callee_saved_s2_offset   (REG_SIZE_X * 2)
+#define __callee_saved_s3_offset   (REG_SIZE_X * 3)
+#define __callee_saved_s4_offset   (REG_SIZE_X * 4)
+#define __callee_saved_s5_offset   (REG_SIZE_X * 5)
+#define __callee_saved_s6_offset   (REG_SIZE_X * 6)
+#define __callee_saved_s7_offset   (REG_SIZE_X * 7)
+#define __callee_saved_s8_offset   (REG_SIZE_X * 8)
+#define __callee_saved_s9_offset   (REG_SIZE_X * 9)
+#define __callee_saved_s10_offset  (REG_SIZE_X * 10)
+#define __callee_saved_s11_offset  (REG_SIZE_X * 11)
 
 /* Offsets of caller-saved F registers */
 #define __caller_saved_fa0_offset  (REG_SIZE_F * 0)
@@ -103,8 +96,6 @@
 .endm
 
 .macro __do_callee_saved_x op, base, offset
-	\op     ra, (\offset + __callee_saved_ra_offset)(\base)
-	\op     sp, (\offset + __callee_saved_sp_offset)(\base)
 	\op     s0, (\offset + __callee_saved_s0_offset)(\base)
 	\op     s1, (\offset + __callee_saved_s1_offset)(\base)
 	\op     s2, (\offset + __callee_saved_s2_offset)(\base)
@@ -166,33 +157,33 @@
  */
 
 .macro store_caller_saved_x base, offset
-	__do_caller_saved_x REG_S, \base, \offset + __caller_saved_x_base
+	__do_caller_saved_x REG_S, \base, \offset
 .endm
 
 .macro load_caller_saved_x base, offset
-	__do_caller_saved_x REG_L, \base, \offset + __caller_saved_x_base
+	__do_caller_saved_x REG_L, \base, \offset
 .endm
 
 .macro store_callee_saved_x base, offset
-	__do_callee_saved_x REG_S, \base, \offset + __callee_saved_x_base
+	__do_callee_saved_x REG_S, \base, \offset
 .endm
 
 .macro load_callee_saved_x base, offset
-	__do_callee_saved_x REG_L, \base, \offset + __callee_saved_x_base
+	__do_callee_saved_x REG_L, \base, \offset
 .endm
 
 .macro store_caller_saved_f base, offset
-	__do_caller_saved_f REG_FS, \base, \offset + __caller_saved_f_base
+	__do_caller_saved_f REG_FS, \base, \offset
 .endm
 
 .macro load_caller_saved_f base, offset
-	__do_caller_saved_f REG_FL, \base, \offset + __caller_saved_f_base
+	__do_caller_saved_f REG_FL, \base, \offset
 .endm
 
 .macro store_callee_saved_f base, offset
-	__do_callee_saved_f REG_FS, \base, \offset + __callee_saved_f_base
+	__do_callee_saved_f REG_FS, \base, \offset
 .endm
 
 .macro load_callee_saved_f base, offset
-	__do_callee_saved_f REG_FL, \base, \offset + __callee_saved_f_base
+	__do_callee_saved_f REG_FL, \base, \offset
 .endm

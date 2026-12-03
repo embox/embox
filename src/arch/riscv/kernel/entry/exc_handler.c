@@ -12,8 +12,12 @@
 #include <riscv/exception.h>
 #include <util/log.h>
 
-void riscv_exception_handler(unsigned long cause, struct excpt_context *ctx) {
-	if (riscv_excpt_table && riscv_excpt_table[cause]) {
+void riscv_exception_handler(struct excpt_context *ctx) {
+	unsigned long cause;
+
+	cause = ctx->cause & 0x3f;
+
+	if ((cause < EXCPT_TABLE_SIZE) && riscv_excpt_table[cause]) {
 		riscv_excpt_table[cause](ctx);
 		return;
 	}
