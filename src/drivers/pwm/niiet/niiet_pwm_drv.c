@@ -223,6 +223,8 @@ static void niiet_pwm_disable(struct pwm_device *dev, uint32_t chan_mask) {
     struct niiet_tmr_regs *regs;
     uint32_t ctrl;
 
+    (void)chan_mask;
+
     assert(dev);
 
     regs = (void *)dev->pwmd_desc->pwmd_base_addr;
@@ -278,6 +280,7 @@ static int niiet_pwm_dma_callback(struct dma_req *req, void *data, int res) {
     chan = dma_data->ch_num;
     priv = dev->pwmd_priv;
 
+    niiet_pwm_disable(dev, 1 << chan);
     (void)chan;
     log_debug("niiet_pwm_dma_callback pwm%d chan%d", dev->pwmd_id, chan);
 
@@ -312,9 +315,18 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
 
     snprintf(dma_type, sizeof(dma_type), DMA_TYPE_TMR "%d", dev->pwmd_id);
 
+    /* FIXME for debugging DSHOT */
+    if (size == 18) {
+        size = 18;
+        duty_ns[16] = 0;      
+        duty_ns[17] = 0;
+    }
+
     req.dr_callback = niiet_pwm_dma_callback;
     req.dr_data = &priv->dma_data[chan_num];
-
+#if  VG1T_VERSION != 0
+    capcom_reg->CAPCOM_VAL1 = 0;
+#endif /* VG1T_VERSION != 0*/
     capcom_reg->CAPCOM_VAL = duty_ns[0];
 
 	req.dr_src = (uintptr_t)(void *)duty_ns;

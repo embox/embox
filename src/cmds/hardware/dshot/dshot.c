@@ -40,15 +40,49 @@ static void print_usage(void) {
 	printf("\tdshot <command> <data (11 + 1 bits)> -m motor_id\n");	
 }
 
-static int dshot_beep1_send(struct motor_dev *motor_dev) {
+static int dshot_beep_send(struct motor_dev *motor_dev, int beep_num) {
 	uint16_t frame;
 	struct motor_msg msg = {0};
+	uint16_t cmd;
+	switch(beep_num) {
+		case 1:
+			cmd = DSHOT_CMD_BEEP1;
+		break;
+		case 2:
+			cmd = DSHOT_CMD_BEEP2;
+		break;
+		case 3:
+			cmd = DSHOT_CMD_BEEP3;
+			break;
+		default:
+			return -1;
+	}
 
-	frame = dshot_prepare_packet(DSHOT_CMD_BEEP1, 0);
+	frame = dshot_prepare_packet(cmd, 0);
 	msg.mm_buf = &frame;
 	msg.mm_len = 2;
 
 	motor_send_msg(motor_dev, &msg);
+
+	return 0;
+}
+
+static int dshot_test_const(struct motor_dev *motor_dev, int val, int telem) {
+	uint16_t frame;
+	struct motor_msg msg = {0};
+
+	if (val < 0 || val > 2047) {
+		return -1;
+	}
+
+	frame = dshot_prepare_packet(val, telem);
+
+	msg.mm_buf = &frame;
+	msg.mm_len = 2;
+	for (int i = 0; i < 1000; i++) {
+		motor_send_msg(motor_dev, &msg);
+		usleep(100000); /* 10 Hz */
+	}
 
 	return 0;
 }
@@ -112,8 +146,15 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 
-	if (strcmp(argv[2], "beep1")) {
-		dshot_beep1_send(motor_dev);
+	if (0 == strncmp(argv[1], "beep", 4)) {
+		dshot_beep_send(motor_dev, argv[1][4]);
+		return 0;
+	}
+
+	if (0 == strcmp(argv[1], "test_const")) {
+		int val = atoi(argv[2]);
+		dshot_test_const(motor_dev, val, 0);
+		return 0;
 	}
 
 	return 0;
