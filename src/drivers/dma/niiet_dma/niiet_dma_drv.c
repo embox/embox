@@ -345,7 +345,9 @@ static irq_return_t niiet_dma_irq_handler(unsigned int irq_num, void *dev_id) {
 	chan = niiet_dma_irq_to_ch(irq_num);
 	log_debug("niiet_dma_irq_handler(irq=%d chan=%d)", irq_num, chan);
 	DMA->CH[chan].INT_CLEAR = 1;
-
+	DMA->CH[chan].CH_ACTIVE = 0;
+	DMA->CH_ENABLE &= ~((uint32_t)(1) << chan);
+	//DMA->CH[chan].CH_START = 0;
 	dma_complite(dev, &dev->dd_req[chan], 0);
 
 	return 0;

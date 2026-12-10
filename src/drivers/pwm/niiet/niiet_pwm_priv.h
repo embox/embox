@@ -48,6 +48,9 @@ struct niiet_pwm_priv {
 	uint32_t                      comp_mask;
 	int                           idx;
 
+	int                           period;
+	int                           lead_ticks;
+
 	volatile uint32_t             dma_flags;
 	struct niiet_pwm_dma_data     dma_data[NIIET_PWM_CHAN_MAX];
 	struct dma_dev               *dma_dev[NIIET_PWM_CHAN_MAX];
