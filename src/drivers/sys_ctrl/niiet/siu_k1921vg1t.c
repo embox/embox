@@ -113,6 +113,11 @@ int sys_ctrl_enable_tmr(int num) {
 	return 0;
 }
 
+int sys_ctrl_disable_tmr(int num) {
+	REG32_CLEAR(&SIU_REGS->TMREN, (1 << num));
+	return 0;
+}
+
 int sys_ctrl_enable_dev(const char *name) {
     int num;
 
