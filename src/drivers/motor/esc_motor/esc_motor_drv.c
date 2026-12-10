@@ -82,7 +82,7 @@ static int esc_mo_conf(struct motor_dev *dev, struct motor_conf *conf) {
 
 static int esc_mo_send_msg(struct motor_dev *dev, struct motor_msg *msg) {
 	uint16_t frame;
-	int dma_buf[DSHOT_DMA_BUFFER_SIZE] = {0}; /* 16 + frame reset (2us)*/
+	int dma_buf[DSHOT_DMA_BUFFER_SIZE + 1] = {0}; /* 16 + frame reset (2us)*/
 	int bit0;
 	int bit1;
 
@@ -113,9 +113,9 @@ static int esc_mo_send_msg(struct motor_dev *dev, struct motor_msg *msg) {
 		dma_buf[i] = (frame & 0x8000) ? bit1 : bit0;
 		frame <<= 1;
 	}
-
+	dma_buf[DSHOT_DMA_BUFFER_SIZE] = bit1;
 	pwm_set_duty_array(dev->md_pwm_dev, dev->md_pwm_chan, dma_buf,
-	    DSHOT_DMA_BUFFER_SIZE);
+	    DSHOT_DMA_BUFFER_SIZE + 1);
 	pwm_enable(dev->md_pwm_dev, 1 << dev->md_pwm_chan);
 	return 0;
 }
