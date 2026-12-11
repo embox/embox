@@ -242,6 +242,7 @@ static int niiet_pwm_set_period(struct pwm_device *dev, int period) {
     assert(dev);
 
     priv = dev->pwmd_priv;
+
     if (period != priv->period) {
         priv->lead_ticks = 0;
         priv->period = period;
@@ -314,7 +315,7 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
 
 	regs = (void *)dev->pwmd_desc->pwmd_base_addr;
 	capcom_reg = &regs->CAPCOM[chan_num];
-	cap_ctrl = TMR_CAPCOM_CTRL_OUTMODE(TMR_CAPCOM_CTRL_OUTMODE_RESET_SET);
+	cap_ctrl = TMR_CAPCOM_CTRL_OUTMODE(TMR_CAPCOM_CTRL_OUTMODE_SET_RESET);
 	capcom_reg->CAPCOM_CTRL = cap_ctrl;
 
     niiet_trm_set_dma(regs, chan_num, NIIET_TMR_DMA_TX);
@@ -323,11 +324,12 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
 
 	/* FIXME for debugging DSHOT */
 	if (size == 19) {
-		size = 17;
-		priv->lead_ticks = priv->period - duty_ns[18] - 2;
+		size = 16;
+		priv->lead_ticks = 30; // priv->period - duty_ns[18] - 2;
 		for (int i = 0; i < 18; i++) {
 			duty_ns[i] += priv->lead_ticks;
 		}
+        // duty_ns[16] = 300;
 		// duty_ns[16] = priv->lead_ticks;
 		// duty_ns[17] = priv->lead_ticks;
 	}
@@ -335,15 +337,16 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
     req.dr_callback = niiet_pwm_dma_callback;
     req.dr_data = &priv->dma_data[chan_num];
 #if  VG1T_VERSION != 0
-    capcom_reg->CAPCOM_VAL1 = priv->lead_ticks;
+    capcom_reg->CAPCOM_VAL = priv->lead_ticks;
+
+    capcom_reg->CAPCOM_VAL1 = duty_ns[0];
+	req.dr_dest = (uintptr_t)(void *)&capcom_reg->CAPCOM_VAL1;
 #endif /* VG1T_VERSION != 0*/
-    capcom_reg->CAPCOM_VAL = duty_ns[0];
 
 	req.dr_src = (uintptr_t)(void *)&duty_ns[1];
 	req.dr_src_width = 4;
 	req.dr_src_inc = 4;
 	req.dr_src_type = dma_get_type(dev->pwmd_dma_dev[chan_num], DMA_TYPE_MEM);
-	req.dr_dest = (uintptr_t)(void *)&capcom_reg->CAPCOM_VAL;
 	req.dr_dest_width = 4;
 	req.dr_dest_inc = 0;
 	req.dr_dest_type = dma_get_type(dev->pwmd_dma_dev[chan_num], dma_type);
