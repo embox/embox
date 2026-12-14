@@ -16,6 +16,7 @@ module esc_motor1 {
 
 	option number pwm_id
 	option number pwm_chan
+	option number motor_type = 6
 
 	source "esc_motor1.c"
 
@@ -28,6 +29,7 @@ module esc_motor2 {
 
 	option number pwm_id
 	option number pwm_chan
+	option number motor_type = 6
 
 	source "esc_motor2.c"
 
@@ -40,6 +42,7 @@ module esc_motor3 {
 
 	option number pwm_id
 	option number pwm_chan
+	option number motor_type = 6
 
 	source "esc_motor3.c"
 
@@ -52,6 +55,7 @@ module esc_motor4 {
 
 	option number pwm_id
 	option number pwm_chan
+	option number motor_type = 6
 
 	source "esc_motor4.c"
 

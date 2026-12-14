@@ -87,6 +87,34 @@ static int dshot_test_const(struct motor_dev *motor_dev, int val, int telem) {
 	return 0;
 }
 
+static int dshot_all_motors_test_const(uint32_t m_mask, int val, int telem) {
+	uint16_t frame;
+	struct motor_msg msg = {0};
+	struct motor_dev *motor_dev;
+
+	if (val < 0 || val > 2047) {
+		return -1;
+	}
+
+	frame = dshot_prepare_packet(val, telem);
+
+	msg.mm_buf = &frame;
+	msg.mm_len = 2;
+	for (int i = 0; i < 1000; i++) {
+		for(int m = 0; m < 4; m++) {
+			if (m_mask & (1 << m)) {
+				motor_dev = motor_dev_by_id(m + 1);
+				if (motor_dev) {
+					motor_send_msg(motor_dev, &msg);
+				}
+			}
+		}
+		usleep(100000); /* 10 Hz */
+	}
+
+	return 0;
+}
+
 static void print_pwm_list(void) {
 	struct motor_dev *dev;
 
@@ -102,13 +130,14 @@ int main(int argc, char **argv) {
 	int opt;
 	struct motor_dev *motor_dev;
 	int id = -1;
+	int mask = 0;
 
 	if (argc == 1) {
 		print_usage();
 		return 0;
 	}
 
-	while (-1 != (opt = getopt(argc, argv, "him:"))) {
+	while (-1 != (opt = getopt(argc, argv, "him:M:"))) {
 		switch (opt) {
 		case '?':
 			printf("Invalid command line option\n");
@@ -120,7 +149,10 @@ int main(int argc, char **argv) {
 			print_pwm_list();
 			return 0;
 		case 'm':
-			id = atoi(optarg);
+			id = strtol(optarg, NULL, 10);
+			break;
+		case 'M':
+			mask = strtol(optarg, NULL, 16);
 			break;
 		default:
 			print_usage();
@@ -128,32 +160,40 @@ int main(int argc, char **argv) {
 		}
 	}
 
-	if (id == -1) {
-		printf("Setup motor (PWM ID)\n");
+	if (id == -1 && mask == 0) {
+		printf("Setup motors (PWM ID or PWM mask)\n");
 		print_usage();
 		return 0;
 	}
 
-	motor_dev = motor_dev_by_id(id);
-	if (motor_dev == NULL) {
-		printf("Invalid PWM ID %d\n", id);
-		print_pwm_list();
-		return -EINVAL;
-	}
+	if (id != -1) {
+		motor_dev = motor_dev_by_id(id);
+		if (motor_dev == NULL) {
+			printf("Invalid PWM ID %d\n", id);
+			print_pwm_list();
+			return -EINVAL;
+		}
 
-	if (!motor_dev->md_pwm_dev->pwmd_period) {
-		printf("Setup PWM period for %d\n", motor_dev->md_pwm_id);
-		return 0;
+		if (!motor_dev->md_pwm_dev->pwmd_period) {
+			printf("Setup PWM period for %d\n", motor_dev->md_pwm_id);
+			return 0;
+		}
 	}
 
 	if (0 == strncmp(argv[1], "beep", 4)) {
-		dshot_beep_send(motor_dev, argv[1][4]);
+		if (motor_dev) {
+			dshot_beep_send(motor_dev, argv[1][4]);
+		}
 		return 0;
 	}
 
 	if (0 == strcmp(argv[1], "test_const")) {
 		int val = atoi(argv[2]);
-		dshot_test_const(motor_dev, val, 0);
+		if (mask) {
+			dshot_all_motors_test_const(0xf, val, 0);
+		} else {
+			dshot_test_const(motor_dev, val, 0);
+		}
 		return 0;
 	}
 

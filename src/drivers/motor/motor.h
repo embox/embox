@@ -23,10 +23,10 @@ struct motor_msg {
 	uint32_t  mm_flags;
 };
 
-#define MOTOR_TYPE_DSHOT1200    (4)
-#define MOTOR_TYPE_DSHOT600     (3)
-#define MOTOR_TYPE_DSHOT300     (2)
-#define MOTOR_TYPE_DSHOT150     (1)
+#define MOTOR_TYPE_DSHOT1200    (7)
+#define MOTOR_TYPE_DSHOT600     (6)
+#define MOTOR_TYPE_DSHOT300     (5)
+#define MOTOR_TYPE_DSHOT150     (4)
 
 struct motor_conf {
 	int mc_type;
@@ -60,12 +60,13 @@ extern int motor_send_msg(struct motor_dev *dev, struct motor_msg *msg);
 
 __END_DECLS
 
-#define MOTOR_DEV_DEF(id, ops, priv, pwm_id, pwm_chan) \
+#define MOTOR_DEV_DEF(id, ops, priv, pwm_id, pwm_chan, mtype) \
 	ARRAY_SPREAD_DECLARE(const struct motor_dev *, __motor_device_registry); \
 	static struct motor_dev MACRO_CONCAT(motor_dev_, id) = \
 						{ .md_id = id, \
 							.md_ops = ops, \
 							.md_priv = priv, \
+							.md_conf.mc_type = mtype, \
 							.md_pwm_id = pwm_id, \
 							.md_pwm_chan = pwm_chan, \
 						}; \

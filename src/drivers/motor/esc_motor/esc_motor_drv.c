@@ -47,7 +47,7 @@ static int esc_mo_init(struct motor_dev *dev) {
 	dev->md_pwm_dev = pwm_dev_by_id(dev->md_pwm_id);
 	if (dev->md_pwm_dev) {
 		struct motor_conf conf;
-		conf.mc_type = MOTOR_TYPE_DSHOT600;
+		conf = dev->md_conf;
 		motor_conf(dev, &conf);
 	}
 	return 0;
