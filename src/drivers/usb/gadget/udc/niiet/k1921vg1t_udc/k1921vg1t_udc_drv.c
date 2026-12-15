@@ -168,8 +168,8 @@ static int niiet_usbd_irq_ep_rx(struct niiet_udc *niiet_udc, int num) {
 			    (uint8_t *)niiet_udc->buf);
 		}
 		else {
-			int len = ctlr_reg & EP_DESCR_CTRL_LEN_MASK;
-			log_debug("rx ep (%d) desc (%x) len(%d)", num, desc, len);
+			log_debug("rx ep (%d) desc (%x) len(%d)", num, desc,
+			    (int)(ctlr_reg & EP_DESCR_CTRL_LEN_MASK));
 		}
 	}
 	else {
@@ -216,9 +216,9 @@ static int niiet_usbd_irq_ep_tx(struct niiet_udc *niiet_udc, int num) {
 	if ((num != 0)) {
 		struct usb_gadget_request *req;
 		int idx = niiet_usb_idx(num, USB_DIR_IN);
-		int len = ctlr_reg & EP_DESCR_CTRL_LEN_MASK;
 
-		log_debug("tx ep (%d) desc (%x) len(%d)", num, desc, len);
+		log_debug("tx ep (%d) desc (%x) len(%d)", num, desc,
+		    (int)(ctlr_reg & EP_DESCR_CTRL_LEN_MASK));
 
 		niiet_udc->ep_info[idx].is_used = 0;
 
