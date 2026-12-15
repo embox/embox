@@ -296,6 +296,8 @@ static int niiet_pwm_dma_callback(struct dma_req *req, void *data, int res) {
     return 0;
 }
 
+#define MODE_ARRAY_SET_RESET 0
+
 static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
     int duty_ns[], int size) {
 	struct niiet_tmr_regs *regs;
@@ -315,7 +317,11 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
 
 	regs = (void *)dev->pwmd_desc->pwmd_base_addr;
 	capcom_reg = &regs->CAPCOM[chan_num];
+#if MODE_ARRAY_SET_RESET
 	cap_ctrl = TMR_CAPCOM_CTRL_OUTMODE(TMR_CAPCOM_CTRL_OUTMODE_SET_RESET);
+#else
+    cap_ctrl = TMR_CAPCOM_CTRL_OUTMODE(TMR_CAPCOM_CTRL_OUTMODE_RESET_SET);
+#endif /* MODE_ARRAY_SET_RESET */
 	capcom_reg->CAPCOM_CTRL = cap_ctrl;
 
     niiet_trm_set_dma(regs, chan_num, NIIET_TMR_DMA_TX);
@@ -324,23 +330,36 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
 
 	/* FIXME for debugging DSHOT */
 	if (size == 19) {
+#if MODE_ARRAY_SET_RESET
 		size = 16;
-		priv->lead_ticks = 30; // priv->period - duty_ns[18] - 2;
-		for (int i = 0; i < 18; i++) {
+		priv->lead_ticks = 30;
+        duty_ns[16] = priv->period + 1;
+#else
+        size = 17;
+        priv->lead_ticks = priv->period - duty_ns[18] - 2;
+        duty_ns[16] = priv->lead_ticks;
+		duty_ns[17] = priv->lead_ticks;
+#endif /* MODE_ARRAY_SET_RESET */
+		for (int i = 0; i < 16; i++) {
 			duty_ns[i] += priv->lead_ticks;
 		}
-        // duty_ns[16] = 300;
-		// duty_ns[16] = priv->lead_ticks;
-		// duty_ns[17] = priv->lead_ticks;
+
 	}
 
     req.dr_callback = niiet_pwm_dma_callback;
     req.dr_data = &priv->dma_data[chan_num];
 #if  VG1T_VERSION != 0
+#if MODE_ARRAY_SET_RESET
     capcom_reg->CAPCOM_VAL = priv->lead_ticks;
 
     capcom_reg->CAPCOM_VAL1 = duty_ns[0];
 	req.dr_dest = (uintptr_t)(void *)&capcom_reg->CAPCOM_VAL1;
+#else
+    capcom_reg->CAPCOM_VAL1 = priv->lead_ticks;
+
+    capcom_reg->CAPCOM_VAL = duty_ns[0];
+	req.dr_dest = (uintptr_t)(void *)&capcom_reg->CAPCOM_VAL;
+#endif /* MODE_ARRAY_SET_RESET */
 #endif /* VG1T_VERSION != 0*/
 
 	req.dr_src = (uintptr_t)(void *)&duty_ns[1];
