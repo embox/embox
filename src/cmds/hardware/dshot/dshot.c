@@ -128,7 +128,7 @@ static void print_pwm_list(void) {
 
 int main(int argc, char **argv) {
 	int opt;
-	struct motor_dev *motor_dev;
+	struct motor_dev *motor_dev = NULL;
 	int id = -1;
 	int mask = 0;
 
