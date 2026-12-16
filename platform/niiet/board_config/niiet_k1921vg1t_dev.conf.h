@@ -2,84 +2,8 @@
 
 #include <soc/niiet_k1921vg1t_chip.h>
 
-#define HSECLK_VAL    27000000UL
+#include <soc/niiet_k1921vg1t_pll.conf.h>
 
-#define SYSTEM_FREQ  150000000UL
-#define PLL0_DIV_NDIV      (100)
-#define PLL0_DIV_PREDIV    (1)
-#define PLL0_DIV_RDIV      (2)
-#define PLL0_DIV_DIV1A     (1)
-#define PLL0_DIV_DIV1B     (2)
-#define PLL0_FRAC          (1)
-#define PLL0_MOD           (1)
-#define FLASH_LATENCY      (2)
-
-// #define SYSTEM_FREQ  180000000UL
-// #define PLL0_DIV_NDIV      (40)
-// #define PLL0_DIV_PREDIV    (1)
-// #define PLL0_DIV_RDIV      (1)
-// #define PLL0_DIV_DIV1A     (2)
-// #define PLL0_DIV_DIV1B     (0)
-// #define PLL0_FRAC          (1)
-// #define PLL0_MOD           (1)
-// #define FLASH_LATENCY      (5)
-
-// #define SYSTEM_FREQ  202500000UL
-// #define PLL0_DIV_NDIV      (75)
-// #define PLL0_DIV_PREDIV    (1)
-// #define PLL0_DIV_RDIV      (1)
-// #define PLL0_DIV_DIV1A     (4)
-// #define PLL0_DIV_DIV1B     (0)
-// #define PLL0_FRAC          (1)
-// #define PLL0_MOD           (1)
-// #define FLASH_LATENCY      (5)
-
-//FOUT = 60 000 000 Hz  from 27 MHz HSE
-#define PLL1_DIV_NDIV      (100)
-#define PLL1_DIV_PREDIV    (1)
-#define PLL1_DIV_RDIV      (2)
-#define PLL1_DIV_DIV1A     (4)
-#define PLL1_DIV_DIV1B     (2)
-#define PLL1_FRAC          (1)
-#define PLL1_MOD           (1)
-#define PLL1_CFG_CP        (9)
-
-/*
-    //FOUT = 180.000000 MHz  from Fref = 27 MHz HSE
-    // RCU->PLLDIV is equivalent for RCU->PLL[0].DIV
-    RCU->PLL[0].DIV = ( 2 << RCU_PLL_DIV_DIV1A_Pos ) |
-                      ( 0 << RCU_PLL_DIV_DIV1B_Pos ) |
-                      ( 1 << RCU_PLL_DIV_PREDIV_Pos) |
-                      ( 1 << RCU_PLL_DIV_NNCLR_Pos ) |      // N-divider enable
-                      ( 1 << RCU_PLL_DIV_RNCLR_Pos ) |      // R-divider enable
-                      ( 1 << RCU_PLL_DIV_RDIV_Pos  ) |
-                      ( 40 << RCU_PLL_DIV_NDIV_Pos );
-    RCU->PLL[0].MOD  = ( 1 << RCU_PLL_MOD_MOD_Pos   );
-    RCU->PLL[0].FRAC = ( 1 << RCU_PLL_FRAC_FRAC_Pos );
-    RCU->PLL[0].CFG  = ( 1 << RCU_PLL_CFG_FOUTEN_Pos ) |    // Fout enable
-               ( 3 << RCU_PLL_CFG_PFD_Pos    ) |
-               ( 0 << RCU_PLL_CFG_CLKSEL_Pos ) |
-               ( 1 << RCU_PLL_CFG_VCOMODE_Pos) |    // PREDIV Dis
-               ( 9 << RCU_PLL_CFG_CP_Pos) |
-               ( 0 << RCU_PLL_CFG_ST_Pos) ; // ST = 0 for integer divider
-*/
-/*
-    //FOUT = 150 000 000 Hz  from 27 MHz HSE
-    RCU->PLL[0].DIV = ( 1 << RCU_PLL_DIV_DIV1A_Pos ) |
-                  ( 2 << RCU_PLL_DIV_DIV1B_Pos ) |
-                  ( 1 << RCU_PLL_DIV_PREDIV_Pos) |
-                  ( 1 << RCU_PLL_DIV_NNCLR_Pos ) |             // N-divider enable
-                  ( 1 << RCU_PLL_DIV_RNCLR_Pos ) |             // R-divider enable
-                  ( 2 << RCU_PLL_DIV_RDIV_Pos  ) |
-                  (100 << RCU_PLL_DIV_NDIV_Pos );
-	RCU->PLL[0].MOD  = (1 <<  RCU_PLL_MOD_MOD_Pos );
-	RCU->PLL[0].FRAC = (1 << RCU_PLL_FRAC_FRAC_Pos );
-	RCU->PLL[0].CFG  = (1 << RCU_PLL_CFG_FOUTEN_Pos ) |			// Fout enable
-			       (3 << RCU_PLL_CFG_PFD_Pos    ) |
-			       (0 << RCU_PLL_CFG_CLKSEL_Pos ) |
-			       (1 << RCU_PLL_CFG_VCOMODE_Pos) |
-			       (0 << RCU_PLL_CFG_ST_Pos) ;				  // ST = 0 for integer divider
-*/
 struct clk_conf clks[] = {
 	[0] = {
 		.status = ENABLED,
@@ -935,9 +859,9 @@ struct eth_conf eths[] = {
 struct can_conf cans[] = {
 	[0] = {
 		.status = ENABLED,
-		.name = "CAN0",
+		.name = "CANFD0",
 		.dev = {
-			.name = "CAN0",
+			.name = "CANFD0",
 			.regs = {
 				REGMAP("BASE", (CANFD0_BASE), 0x100),
 			},
@@ -952,15 +876,15 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN0"),
+				VAL("", "CLK_CANFD0"),
 			},
 		},
 	},
 	[1] = {
 		.status = ENABLED,
-		.name = "CAN1",
+		.name = "CANFD1",
 		.dev = {
-			.name = "CAN1",
+			.name = "CANFD1",
 			.regs = {
 				REGMAP("BASE", (CANFD1_BASE), 0x100),
 			},
@@ -975,15 +899,15 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN1"),
+				VAL("", "CLK_CANFD1"),
 			},
 		},
 	},
 	[2] = {
 		.status = ENABLED,
-		.name = "CAN2",
+		.name = "CANFD2",
 		.dev = {
-			.name = "CAN2",
+			.name = "CANFD2",
 			.regs = {
 				REGMAP("BASE", (CANFD2_BASE), 0x100),
 			},
@@ -998,15 +922,15 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN2"),
+				VAL("", "CLK_CANFD2"),
 			},
 		},
 	},
 	[3] = {
 		.status = ENABLED,
-		.name = "CAN3",
+		.name = "CANFD3",
 		.dev = {
-			.name = "CAN3",
+			.name = "CANFD3",
 			.regs = {
 				REGMAP("BASE", (CANFD3_BASE), 0x100),
 			},
@@ -1021,7 +945,31 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN1"),
+				VAL("", "CLK_CANFD1"),
+			},
+		},
+	},
+	[4] = {
+		.status = ENABLED,
+		.name = "CAN0",
+		.dev = {
+			.name = "CAN0",
+			.regs = {
+				REGMAP("BASE", (CAN_BASE), 0x1000),
+				REGMAP("MSG", (CANMSG_BASE), 0x10000),
+			},
+			.irqs = {
+				VAL("", PLIC_IRQ_CAN_0),
+			},
+			.pins = {
+				PIN("CAN_RX", GPIO_PORT_A, 6, GPIO_MODE_ALT, 3),
+				PIN("CAN_TX", GPIO_PORT_A, 7, GPIO_MODE_ALT, 3),
+				// PIN("CAN_RX", GPIO_PORT_D, 14, GPIO_MODE_ALT, 1),
+				// PIN("CAN_TX", GPIO_PORT_D, 15, GPIO_MODE_ALT, 1),
+
+			},
+			.clocks = {
+				VAL("", "CLK_CAN0"),
 			},
 		},
 	},
