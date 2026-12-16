@@ -30,7 +30,7 @@
 #define PLIC_SIZE   (16 * 1024 * 1024)
 #define PLIC_MASK   (~(PLIC_SIZE - 1)   & 0xFFFFFFFF)
 
-#define MTIMER_START  (0xF0040000)
+#define MTIMER_START  (0xE0000000)
 #define MTIMER_SIZE   (32 * 1024)
 #define MTIMER_MASK   (~(MTIMER_SIZE - 1)   & 0xFFFFFFFF)
 
