@@ -859,9 +859,9 @@ struct eth_conf eths[] = {
 struct can_conf cans[] = {
 	[0] = {
 		.status = ENABLED,
-		.name = "CAN0",
+		.name = "CANFD0",
 		.dev = {
-			.name = "CAN0",
+			.name = "CANFD0",
 			.regs = {
 				REGMAP("BASE", (CANFD0_BASE), 0x100),
 			},
@@ -876,15 +876,15 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN0"),
+				VAL("", "CLK_CANFD0"),
 			},
 		},
 	},
 	[1] = {
 		.status = ENABLED,
-		.name = "CAN1",
+		.name = "CANFD1",
 		.dev = {
-			.name = "CAN1",
+			.name = "CANFD1",
 			.regs = {
 				REGMAP("BASE", (CANFD1_BASE), 0x100),
 			},
@@ -899,15 +899,15 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN1"),
+				VAL("", "CLK_CANFD1"),
 			},
 		},
 	},
 	[2] = {
 		.status = ENABLED,
-		.name = "CAN2",
+		.name = "CANFD2",
 		.dev = {
-			.name = "CAN2",
+			.name = "CANFD2",
 			.regs = {
 				REGMAP("BASE", (CANFD2_BASE), 0x100),
 			},
@@ -922,15 +922,15 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN2"),
+				VAL("", "CLK_CANFD2"),
 			},
 		},
 	},
 	[3] = {
 		.status = ENABLED,
-		.name = "CAN3",
+		.name = "CANFD3",
 		.dev = {
-			.name = "CAN3",
+			.name = "CANFD3",
 			.regs = {
 				REGMAP("BASE", (CANFD3_BASE), 0x100),
 			},
@@ -945,7 +945,31 @@ struct can_conf cans[] = {
 
 			},
 			.clocks = {
-				VAL("", "CLK_CAN1"),
+				VAL("", "CLK_CANFD1"),
+			},
+		},
+	},
+	[4] = {
+		.status = ENABLED,
+		.name = "CAN0",
+		.dev = {
+			.name = "CAN0",
+			.regs = {
+				REGMAP("BASE", (CAN_BASE), 0x1000),
+				REGMAP("MSG", (CANMSG_BASE), 0x10000),
+			},
+			.irqs = {
+				VAL("", PLIC_IRQ_CAN_0),
+			},
+			.pins = {
+				PIN("CAN_RX", GPIO_PORT_A, 6, GPIO_MODE_ALT, 3),
+				PIN("CAN_TX", GPIO_PORT_A, 7, GPIO_MODE_ALT, 3),
+				// PIN("CAN_RX", GPIO_PORT_D, 14, GPIO_MODE_ALT, 1),
+				// PIN("CAN_TX", GPIO_PORT_D, 15, GPIO_MODE_ALT, 1),
+
+			},
+			.clocks = {
+				VAL("", "CLK_CAN0"),
 			},
 		},
 	},
