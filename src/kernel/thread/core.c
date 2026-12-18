@@ -219,6 +219,7 @@ void thread_init(struct thread *t, int priority,
 
 	t->critical_count = __CRITICAL_COUNT(CRITICAL_SCHED_LOCK);
 	t->siglock = 0;
+	t->errno_val = 0;
 
 	t->state = TS_INIT;
 
@@ -309,10 +310,14 @@ void thread_delete(struct thread *t) {
  *     If thread B is joinable, it just set some flags and ret-value,
  *     thread B deleted when thread A or other thread call thread_join()
  */
+extern void pthread_tsd_cleanup(void) __attribute__((weak));
+
 void _NORETURN thread_exit(void *ret) {
 	struct thread *current = thread_self();
 	struct task *task = task_self();
 	struct thread *joining;
+
+	if (pthread_tsd_cleanup) { pthread_tsd_cleanup(); }
 
 	/* We can free only not main threads */
 	if (current == task_get_main(task)) {

@@ -11,6 +11,7 @@
 
 #include <kernel/thread.h>
 #include <kernel/thread/types.h>
+#include <kernel/thread/waitq.h>
 #include <kernel/thread/thread_stack.h>
 #include <util/err.h>
 
@@ -54,6 +55,8 @@ int pthread_attr_getscope(const pthread_attr_t *attr, int *contentionscope) {
 */
 int pthread_attr_init(pthread_attr_t *attr) {
 	attr->flags = 0;
+	attr->stack = NULL;
+	attr->stack_size = THREAD_DEFAULT_STACK_SIZE;
 
 	if (pthread_attr_setdetachstate(attr, 0)) {
 		return -EINVAL;
@@ -224,14 +227,37 @@ int pthread_join(pthread_t thread, void **value_ptr) {
 }
 
 
-int pthread_once(pthread_once_t *once_control, void (*init_routine)(void)) {
-	if((NULL == init_routine) || (NULL == once_control)) {
-		return -EINVAL;
+int pthread_once(pthread_once_t *control, void (*init_routine)(void)) {
+	/* Store the once state in lock_count to keep the mutex layout. */
+	enum { ONCE_PENDING = 0, ONCE_RUNNING, ONCE_DONE };
+	int result;
+
+	if (!control || !init_routine) {
+		return EINVAL;
 	}
-	if(pthread_mutex_trylock(once_control)) {
-		return 0;
+
+	for (;;) {
+		sched_lock();
+		if (control->lock_count == ONCE_PENDING) {
+			waitq_init(&control->wq);
+			control->lock_count = ONCE_RUNNING;
+			sched_unlock();
+			break;
+		}
+
+		result = WAITQ_WAIT(&control->wq, control->lock_count == ONCE_DONE);
+		sched_unlock();
+		if (result != -EINTR) {
+			return result;
+		}
 	}
+
 	init_routine();
+
+	sched_lock();
+	control->lock_count = ONCE_DONE;
+	waitq_wakeup_all(&control->wq);
+	sched_unlock();
 
 	return 0;
 }

@@ -8,6 +8,8 @@
 #ifndef THREAD_LOCAL_HEAP_H_
 #define THREAD_LOCAL_HEAP_H_
 
+#define THREAD_LOCAL_HEAP_STORAGE 1
+
 #include <stdint.h>
 #include <stddef.h>
 
