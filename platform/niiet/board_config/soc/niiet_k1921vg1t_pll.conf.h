@@ -55,7 +55,7 @@
 # define PLL0_DIV_DIV1B     (0)
 # define PLL0_FRAC          (1)
 # define PLL0_MOD           (1)
-# define FLASH_LATENCY      (5)
+# define FLASH_LATENCY      (3)
 
 
 /* HSECLK_VAL == 27000000 */
