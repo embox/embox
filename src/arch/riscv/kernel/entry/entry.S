@@ -16,6 +16,7 @@
 #include <framework/mod/options.h>
 
 #define TVEC_ALIGNMENT OPTION_GET(NUMBER, tvec_alignment)
+#define SAVE_FPU_REGS  OPTION_GET(BOOLEAN, save_fpu_regs)
 
 /* The stack pointer must always be 16-byte aligned when a function is entered */
 #define __context_size binalign_bound(EXCPT_CTX_SIZE, 16)
@@ -41,7 +42,7 @@ riscv_trap_handler:
 	REG_S   t0, EXCPT_CTX_STATUS_OFFSET(sp)
 	REG_S   t1, EXCPT_CTX_CAUSE_OFFSET(sp)
 	REG_S   t2, EXCPT_CTX_EPC_OFFSET(sp)
-
+#if SAVE_FPU_REGS
 #ifdef __riscv_f
 	/* Check if [m|s]status.FS is Clean or Dirty */
 	lui     t4, (CSR_STATUS_FS_USED >> 12)
@@ -55,7 +56,8 @@ riscv_trap_handler:
 	lui     t4, ((CSR_STATUS_FS_DIRTY ^ CSR_STATUS_FS_CLEAN) >> 12)
 	csrc    CSR_STATUS, t4
 1:
-#endif
+#endif /* __riscv_f */
+#endif /* SAVE_FPU_REGS */
 
 	/* Check [m|s]cause.INT bit (MSB) */
 	blt     t1, zero, 2f
@@ -81,6 +83,7 @@ riscv_trap_exit:
 	csrw    CSR_CAUSE, t1
 	csrw    CSR_EPC, t2
 
+#if SAVE_FPU_REGS
 #ifdef __riscv_f
 	/* Check if (old FS == Dirty) and (new FS == Dirty) */
 	lui     t4, (CSR_STATUS_FS_DIRTY >> 12)
@@ -92,7 +95,8 @@ riscv_trap_exit:
 	/* Load caller-saved F registers */
 	load_caller_saved_f base=sp, offset=EXCPT_CTX_F_OFFSET
 3:
-#endif
+#endif /* __riscv_f */
+#endif /* SAVE_FPU_REGS */
 
 	/* Load ra register */
 	REG_L   ra, EXCPT_CTX_RA_OFFSET(sp)
