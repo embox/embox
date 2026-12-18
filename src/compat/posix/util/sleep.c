@@ -14,6 +14,11 @@
 int usleep(useconds_t usec) {
 	int res;
 
+	if ((usec != 0) && (usec < USEC_PER_MSEC)) {
+		// FIXME now usleep(>0) just sleep at list 1mS
+		usec = USEC_PER_MSEC;
+	}
+
 	res = ksleep(usec / USEC_PER_MSEC);
 	if (res < 0) {
 		SET_ERRNO(-res);
