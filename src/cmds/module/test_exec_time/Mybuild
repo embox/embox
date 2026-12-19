@@ -1,0 +1,14 @@
+package embox.cmd
+
+@AutoCmd
+@Cmd(name="test_exec_time",
+	 help="Print the test execution time",
+	 man='''
+		SYNOPSIS
+			test_exec_time <test_name>
+	''')
+module test_exec_time {
+	source "test_exec_time.c"
+
+	@NoRuntime depends embox.framework.LibFramework
+}
