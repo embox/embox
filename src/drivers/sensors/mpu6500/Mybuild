@@ -15,4 +15,7 @@ static module mpu6500_spi extends mpu6500 {
 	source "mpu6500_spi.c"
 
 	depends embox.driver.spi.core
+	depends embox.kernel.thread.mutex
+	depends embox.kernel.time.kernel_time
+	depends embox.compat.posix.util.sleep
 }
