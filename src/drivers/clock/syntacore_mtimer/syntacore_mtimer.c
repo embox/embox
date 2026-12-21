@@ -1,86 +1,120 @@
 /**
  * @file
  *
- * @brief RISC-V build-in timer
+ * @brief Syntacore mtimer
  *
  * @date 12.12.2019
  * @author Anastasia Nizharadze
  */
 
-#include <errno.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include <asm/csr.h>
 #include <framework/mod/options.h>
 #include <hal/clock.h>
 #include <hal/reg.h>
-#include <hal/system.h>
 #include <kernel/irq.h>
 #include <kernel/time/clock_source.h>
 #include <kernel/time/time.h>
 
-#define BASE_ADDR UINTMAX_C(OPTION_GET(NUMBER, base_addr))
+#define BASE_ADDR OPTION_GET(NUMBER, base_addr)
+#define RTC_FREQ  OPTION_GET(NUMBER, rtc_freq)
 
-#define COUNT_OFFSET (RTC_CLOCK / JIFFIES_PERIOD)
+#define NSEC_PER_CYCLE (NSEC_PER_SEC / RTC_FREQ)
+#define CYCLE_PER_NSEC (RTC_FREQ / NSEC_PER_SEC)
+#define CYCLE_PER_TICK (RTC_FREQ / JIFFIES_PERIOD)
 
-#define RTC_CLOCK OPTION_GET(NUMBER, rtc_freq)
+#define TIMER_CTRL      (BASE_ADDR + 0x00)
+#define TIMER_DIV       (BASE_ADDR + 0x04)
+#define CLINT_MTIME     (BASE_ADDR + 0x08)
+#define CLINT_MTIMEH    (BASE_ADDR + 0x0c)
+#define CLINT_MTIMECMP  (BASE_ADDR + 0x10)
+#define CLINT_MTIMECMPH (BASE_ADDR + 0x14)
 
-#define SCR1_TIMER_ENABLE_S 0
-#define SCR1_TIMER_ENABLE_M (1 << SCR1_TIMER_ENABLE_S)
+/* TIMER_CTRL */
+#define TIMER_CTRL_EN     (1 << 0)
+#define TIMER_CTRL_CLKSRC (1 << 1)
 
-#define SCR1_TIMER_CLKSRC_S          1
-#define SCR1_TIMER_CLKSRC_M          (1 << SCR1_TIMER_CLKSRC_S)
-#define SCR1_TIMER_CLKSRC_INTERNAL_M (0 << SCR1_TIMER_CLKSRC_S)
-#define SCR1_TIMER_CLKSRC_RTC_M      (1 << SCR1_TIMER_CLKSRC_S)
+static uint64_t prev_mtimecmp;
+static uint64_t curr_mtimecmp;
 
-struct syntacore_mtimer_regs {
-	volatile uint32_t TIMER_CTRL;
-	volatile uint32_t TIMER_DIV;
-	/* CLINT timer */
-	volatile uint32_t MTIME;
-	volatile uint32_t MTIMEH;
-	volatile uint32_t MTIMECMP;
-	volatile uint32_t MTIMECMPH;
-};
+static uint64_t sc_clint_get_mtime(void) {
+#if __riscv_xlen == 64
+	return REG64_LOAD(CLINT_MTIME);
+#else  /* __riscv_xlen == 32 */
+	uint32_t hi, lo;
 
-static struct syntacore_mtimer_regs *SCR1_TIMER = (void *)(uintptr_t)BASE_ADDR;
+	do {
+		hi = REG32_LOAD(CLINT_MTIMEH);
+		lo = REG32_LOAD(CLINT_MTIME);
+	} while (hi != REG32_LOAD(CLINT_MTIMEH));
+#endif /* __riscv_xlen */
 
-static int syntacore_mtimer_clock_setup(struct clock_source *cs) {
-	//REG64_STORE(MTIMECMP, REG64_LOAD(MTIME) + COUNT_OFFSET);
-
-	REG64_STORE(&SCR1_TIMER->MTIMECMP,
-	    REG64_LOAD(&SCR1_TIMER->MTIME) + COUNT_OFFSET);
-
-	return ENOERR;
+	return ((uint64_t)hi << 32) | lo;
 }
 
-static struct time_event_device syntacore_mtimer_event_device = {
-    .set_periodic = syntacore_mtimer_clock_setup,
-};
+void sc_clint_set_mtimecmp(uint64_t val) {
+#if __riscv_xlen == 64
+	REG64_STORE(CLINT_MTIMECMP, val);
+#else  /* __riscv_xlen == 32 */
+	/* Set high word to max first to avoid triggering interrupt */
+	REG32_STORE(CLINT_MTIMECMPH, 0xffffffff);
+	REG32_STORE(CLINT_MTIMECMP, (uint32_t)(val & 0xffffffff));
+	REG32_STORE(CLINT_MTIMECMPH, (uint32_t)(val >> 32));
+#endif /* __riscv_xlen */
+}
 
-static irq_return_t syntacore_mtimer_irq_handler(unsigned int irq_nr, void *data) {
-	//REG64_STORE(MTIMECMP, REG64_LOAD(MTIME) + COUNT_OFFSET);
+static cycle_t sc_mtimer_get_cycles(struct clock_source *cs) {
+	return (cycle_t)(sc_clint_get_mtime() - prev_mtimecmp);
+}
 
-	REG64_STORE(&SCR1_TIMER->MTIMECMP,
-	    REG64_LOAD(&SCR1_TIMER->MTIME) + COUNT_OFFSET);
+static uint64_t sc_mtimer_get_time(struct clock_source *cs) {
+#if NSEC_PER_CYCLE >= 1
+	return sc_clint_get_mtime() * NSEC_PER_CYCLE;
+#else
+	return sc_clint_get_mtime() / CYCLE_PER_NSEC;
+#endif
+}
 
-	clock_tick_handler(data);
+static irq_return_t sc_mtimer_irq_handler(unsigned int irq_nr, void *data) {
+	unsigned int ticks;
+
+	ticks = (sc_clint_get_mtime() - curr_mtimecmp) / CYCLE_PER_TICK + 1;
+
+	prev_mtimecmp = curr_mtimecmp;
+	curr_mtimecmp += ticks * CYCLE_PER_TICK;
+
+	sc_clint_set_mtimecmp(curr_mtimecmp);
+
+	clock_handle_ticks(data, ticks);
 
 	return IRQ_HANDLED;
 }
 
-static int syntacore_mtimer_init(struct clock_source *cs) {
+static int sc_mtimer_set_periodic(struct clock_source *cs) {
 	unsigned int irq;
 
-	SCR1_TIMER->TIMER_DIV = 0;
-	SCR1_TIMER->TIMER_CTRL |= SCR1_TIMER_ENABLE_M;
-	//SCR1_TIMER->TIMER_CTRL &= ~SCR1_TIMER_ENABLE_M;
+	REG32_STORE(TIMER_DIV, 0);
+	REG32_STORE(TIMER_CTRL, TIMER_CTRL_EN);
+
+	sc_clint_set_mtimecmp(0);
 
 	irq = irqctrl_set_level(RISCV_IRQ_TIMER, 1);
-	irq_attach(irq, syntacore_mtimer_irq_handler, 0, cs, NULL);
+	irq_attach(irq, sc_mtimer_irq_handler, 0, cs, NULL);
 
-	return ENOERR;
+	return 0;
 }
 
-CLOCK_SOURCE_DEF(syntacore_mtimer, syntacore_mtimer_init, NULL,
-    &syntacore_mtimer_event_device, NULL);
+static struct time_counter_device sc_mtimer_counter_device = {
+    .get_cycles = sc_mtimer_get_cycles,
+    .get_time = sc_mtimer_get_time,
+    .cycle_hz = RTC_FREQ,
+};
+
+static struct time_event_device sc_mtimer_event_device = {
+    .set_periodic = sc_mtimer_set_periodic,
+};
+
+CLOCK_SOURCE_DEF(syntacore_mtimer, NULL, NULL, &sc_mtimer_event_device,
+    &sc_mtimer_counter_device);
