@@ -37,6 +37,8 @@ struct spi_controller {
 	uint32_t flags;
 	bool is_master;
 	int bits_per_word;
+	/* Last applied request in Hz. Reset to zero on restoring defaults. */
+	uint32_t spic_speed_hz;
 
 	struct spi_controller_ops    *spic_ops;
 	void                         *spic_priv;
@@ -52,6 +54,9 @@ struct spi_controller_ops {
 	int (*select)(struct spi_controller *dev, int cs);
 	int (*set_mode)(struct spi_controller *dev, bool is_master);
 	int (*transfer)(struct spi_controller *dev, uint8_t *in, uint8_t *out, int cnt);
+	/* Select an SCLK <= hz, or restore the default for zero.
+	 * On error leave the current speed intact. */
+	int (*set_speed)(struct spi_controller *dev, uint32_t hz);
 };
 
 extern struct spi_controller *spi_controller_by_id(int id);

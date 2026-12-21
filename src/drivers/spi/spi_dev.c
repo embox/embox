@@ -16,34 +16,35 @@
 
 static ssize_t spi_read(struct char_dev *cdev, void *buf, size_t nbyte, int flags) {
 	struct spi_device *dev;
+	int ret;
 
 	assert(cdev);
 	assert(buf);
 
 	dev = (struct spi_device *)cdev;
 
-	spi_transfer(dev, NULL, buf, nbyte);
-
-	return nbyte;
+	ret = spi_transfer(dev, NULL, buf, nbyte);
+	return ret < 0 ? ret : (ssize_t)nbyte;
 }
 
 static ssize_t spi_write(struct char_dev *cdev, const void *buf, size_t nbyte,
     int flags) {
 	struct spi_device *dev;
+	int ret;
 
 	assert(cdev);
 	assert(buf);
 
 	dev = (struct spi_device *)cdev;
 
-	spi_transfer(dev, (void *)buf, NULL, nbyte);
-
-	return nbyte;
+	ret = spi_transfer(dev, (void *)buf, NULL, nbyte);
+	return ret < 0 ? ret : (ssize_t)nbyte;
 }
 
 static int spi_ioctl(struct char_dev *cdev, int request, void *data) {
 	struct spi_transfer_arg *transfer_arg;
 	struct spi_device *dev;
+	int ret;
 
 	assert(cdev);
 
@@ -57,8 +58,9 @@ static int spi_ioctl(struct char_dev *cdev, int request, void *data) {
 		break;
 	case SPI_IOCTL_TRANSFER:
 		transfer_arg = data;
-		spi_transfer(dev, transfer_arg->in, transfer_arg->out, transfer_arg->count);
-		break;
+		ret = spi_transfer(dev, transfer_arg->in, transfer_arg->out,
+		    transfer_arg->count);
+		return ret < 0 ? ret : 0;
 	case SPI_IOCTL_CS_MODE:
 		dev->spid_flags = (int)(intptr_t)data;
 		break;
