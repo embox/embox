@@ -7,6 +7,7 @@
  */
 
 #include <assert.h>
+#include <errno.h>
 #include <string.h>
 
 #include "stm32_spi.h"
@@ -16,41 +17,39 @@
 #include <kernel/irq.h>
 #include <util/log.h>
 
+static uint32_t stm32_spi_prescaler(uint16_t div) {
+	switch (div) {
+	case 2:
+		return SPI_BAUDRATEPRESCALER_2;
+	case 4:
+		return SPI_BAUDRATEPRESCALER_4;
+	case 8:
+		return SPI_BAUDRATEPRESCALER_8;
+	case 32:
+		return SPI_BAUDRATEPRESCALER_32;
+	case 64:
+		return SPI_BAUDRATEPRESCALER_64;
+	case 128:
+		return SPI_BAUDRATEPRESCALER_128;
+	case 256:
+		return SPI_BAUDRATEPRESCALER_256;
+	case 16:
+	default:
+		return SPI_BAUDRATEPRESCALER_16;
+	}
+}
+
 static int stm32_spi_setup(struct stm32_spi *dev, void *instance, bool is_master) {
 	SPI_HandleTypeDef *handle = &dev->handle;
 
-	HAL_SPI_DeInit(handle);
+	if (handle->Instance) {
+		HAL_SPI_DeInit(handle);
+	}
 
 	memset(handle, 0, sizeof(*handle));
 
 	handle->Instance               = instance;
-	switch (dev->clk_div) {
-	case 2:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2;
-		break;
-	case 4:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
-		break;
-	case 8:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_8;
-		break;
-	case 32:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;
-		break;
-	case 64:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_64;
-		break;
-	case 128:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_128;
-		break;
-	case 256:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_256;
-		break;
-	case 16:
-	default:
-		handle->Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
-		break;
-	}
+	handle->Init.BaudRatePrescaler = stm32_spi_prescaler(dev->clk_div);
 	handle->Init.Direction         = SPI_DIRECTION_2LINES;
 	handle->Init.CLKPhase          = SPI_PHASE_1EDGE;
 	handle->Init.CLKPolarity       = SPI_POLARITY_LOW;
@@ -102,8 +101,56 @@ static int stm32_spi_set_mode(struct spi_controller *dev, bool is_master) {
 	SPI_HandleTypeDef *handle = &s->handle;
 	void *instance = handle->Instance;
 
+	/* Setup programs the board default prescaler. */
+	dev->spic_speed_hz = 0;
 	return stm32_spi_setup(s, instance, is_master);
 }
+
+#if defined(STM32F4_CUBE) || defined(STM32F7_CUBE)
+static int stm32_spi_set_speed(struct spi_controller *ctrl, uint32_t hz) {
+	struct stm32_spi *dev = ctrl->spic_priv;
+	SPI_HandleTypeDef *handle = &dev->handle;
+	uint32_t div = dev->clk_div;
+	uint32_t pclk, min_div;
+	uint32_t enabled;
+
+	if (handle->State != HAL_SPI_STATE_READY) {
+		return -EBUSY;
+	}
+	if (hz) {
+		if (handle->Init.Mode != SPI_MODE_MASTER) {
+			return -ENOSUPP;
+		}
+		/* SPI1/4/5/6 are on APB2, SPI2/3 are on APB1. */
+		pclk = (uintptr_t)handle->Instance >= APB2PERIPH_BASE
+		    ? HAL_RCC_GetPCLK2Freq() : HAL_RCC_GetPCLK1Freq();
+		if (!pclk) {
+			return -EIO;
+		}
+		min_div = 1 + (pclk - 1) / hz;
+		if (min_div > 256) {
+			return -ERANGE;
+		}
+		div = 2;
+		while (div < min_div) {
+			div *= 2;
+		}
+	}
+	if (__HAL_SPI_GET_FLAG(handle, SPI_FLAG_BSY)) {
+		return -EBUSY;
+	}
+
+	enabled = handle->Instance->CR1 & SPI_CR1_SPE;
+	__HAL_SPI_DISABLE(handle);
+	handle->Init.BaudRatePrescaler = stm32_spi_prescaler(div);
+	MODIFY_REG(handle->Instance->CR1, SPI_CR1_BR,
+	    handle->Init.BaudRatePrescaler);
+	if (enabled) {
+		__HAL_SPI_ENABLE(handle);
+	}
+	return 0;
+}
+#endif
 
 static int stm32_spi_transfer(struct spi_controller *dev, uint8_t *inbuf,
 		uint8_t *outbuf, int count) {
@@ -122,23 +169,23 @@ static int stm32_spi_transfer(struct spi_controller *dev, uint8_t *inbuf,
 		log_error("fail %d", ret);
 	}
 
-	while (HAL_SPI_GetState(handle) != HAL_SPI_STATE_READY) {
-	}
-
 	if (dev->flags & SPI_CS_INACTIVE && dev->is_master) {
 		/* Note: we suppose that there's a single slave device
 		 * on the SPI bus, so we raise the same pin all the time */
 		gpio_set(priv->nss_port, priv->nss_pin, GPIO_PIN_HIGH);
 	}
 
-	return 0;
+	return ret == HAL_OK ? 0 : -EIO;
 }
 
 struct spi_controller_ops stm32_spic_ops = {
 	.init     = stm32_spi_init1,
 	.select   = stm32_spi_select,
 	.set_mode = stm32_spi_set_mode,
-	.transfer = stm32_spi_transfer
+	.transfer = stm32_spi_transfer,
+#if defined(STM32F4_CUBE) || defined(STM32F7_CUBE)
+	.set_speed = stm32_spi_set_speed,
+#endif
 };
 
 #if 0
