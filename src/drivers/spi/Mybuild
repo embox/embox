@@ -28,6 +28,8 @@ module spi0_dev0 {
 	option boolean bconf_use=false
 
 	option string dev_name ="SPI0_0"
+	option number speed_low_hz = 0
+	option number speed_high_hz = 0
 	option number cs_port = 0xff
 	option number cs_pin = 0xff
 	option number cs_func = 0xff
@@ -44,6 +46,8 @@ module spi1_dev0 {
 	option boolean bconf_use=false
 
 	option string dev_name ="SPI1_0"
+	option number speed_low_hz = 0
+	option number speed_high_hz = 0
 	option number cs_port = 0xff
 	option number cs_pin = 0xff
 	option number cs_func = 0xff
@@ -59,6 +63,8 @@ module spi2_dev0 {
 	option boolean bconf_use=false
 
 	option string dev_name ="SPI2_0"
+	option number speed_low_hz = 0
+	option number speed_high_hz = 0
 	option number cs_port = 0xff
 	option number cs_pin = 0xff
 	option number cs_func = 0xff
@@ -74,6 +80,8 @@ module spi3_dev0 {
 	option boolean bconf_use=false
 
 	option string dev_name ="SPI3_0"
+	option number speed_low_hz = 0
+	option number speed_high_hz = 0
 	option number cs_port = 0xff
 	option number cs_pin = 0xff
 	option number cs_func = 0xff
@@ -89,6 +97,8 @@ module spi4_dev0 {
 	option boolean bconf_use=false
 
 	option string dev_name ="SPI4_0"
+	option number speed_low_hz = 0
+	option number speed_high_hz = 0
 	option number cs_port = 0xff
 	option number cs_pin = 0xff
 	option number cs_func = 0xff
@@ -104,6 +114,8 @@ module spi5_dev0 {
 	option boolean bconf_use=false
 
 	option string dev_name ="SPI5_0"
+	option number speed_low_hz = 0
+	option number speed_high_hz = 0
 	option number cs_port = 0xff
 	option number cs_pin = 0xff
 	option number cs_func = 0xff

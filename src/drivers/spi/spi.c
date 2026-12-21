@@ -140,6 +140,43 @@ static int spi_init(void) {
 	return 0;
 }
 
+int spi_set_speed(struct spi_device *dev, enum spi_speed speed) {
+	uint32_t hz;
+
+	assert(dev);
+	switch (speed) {
+	case SPI_SPEED_LOW:
+		hz = dev->spid_speed_low_hz;
+		break;
+	case SPI_SPEED_HIGH:
+		hz = dev->spid_speed_high_hz;
+		break;
+	default:
+		return -EINVAL;
+	}
+	if (!hz) {
+		return -EINVAL;
+	}
+	dev->spid_clk_freq = hz;
+	return 0;
+}
+
+static int spi_apply_speed(struct spi_controller *ctrl, uint32_t hz) {
+	int ret;
+
+	if (ctrl->spic_speed_hz == hz) {
+		return 0;
+	}
+	if (!ctrl->spic_ops || !ctrl->spic_ops->set_speed) {
+		return -ENOSUPP;
+	}
+	ret = ctrl->spic_ops->set_speed(ctrl, hz);
+	if (!ret) {
+		ctrl->spic_speed_hz = hz;
+	}
+	return ret;
+}
+
 /**
  * @brief Perform device-dependent SPI transfer operation
  *
@@ -158,8 +195,16 @@ int spi_transfer(struct spi_device *dev, uint8_t *in, uint8_t *out, int cnt) {
 	assert(in || out);
 
 	cntl = dev->spid_spi_cntl;
-	
-	cntl->spic_active_dev = dev; /* store an active SPI device in controller */
+	if (cntl) {
+		/** TODO: lock ??? */
+		res = spi_apply_speed(cntl, dev->spid_clk_freq);
+		if (res) {
+			return res;
+		}
+		cntl->spic_active_dev = dev;
+	} else if (dev->spid_clk_freq) {
+		return -ENODEV;
+	}
 
 	if (dev->spid_flags & SPI_CS_ACTIVE /*&& spi_dev->is_master*/) {
 		spi_dev_cs_control(dev, 0);	
@@ -167,28 +212,24 @@ int spi_transfer(struct spi_device *dev, uint8_t *in, uint8_t *out, int cnt) {
 	}
 
 	if (cntl && cntl->spic_ops && cntl->spic_ops->transfer) {
-		/** TODO: lock ??? */
 		cntl->flags = dev->spid_flags;
 		res = cntl->spic_ops->transfer(cntl, in, out, cnt);
-		/** TODO: unlock ??? */
-		goto out;
-	}
-
-	if (dev->spid_ops->transfer == NULL) {
+	} else if (dev->spid_ops && dev->spid_ops->transfer) {
+		res = dev->spid_ops->transfer(dev, in, out, cnt);
+	} else {
 		log_debug("Transfer operation is not supported for SPI%d", spi_dev_id(dev));
 		res = -ENOSUPP;
 	}
-
-	res = dev->spid_ops->transfer(dev, in, out, cnt);
-
-out:
 
 	if (dev->spid_flags & SPI_CS_INACTIVE /*&& dev->is_master*/) {
 		spi_dev_cs_control(dev, 1);
 		log_debug("SPI_CS_INACTIVE(%d::%d)", dev->spid_bus_num, dev->spid_idx);
 	}
 
-	cntl->spic_active_dev = NULL; /* store an active SPI device in controller */
+	if (cntl) {
+		cntl->spic_active_dev = NULL;
+		/** TODO: unlock ??? */
+	}
 
 	return res;
 }

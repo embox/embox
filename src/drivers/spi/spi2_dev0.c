@@ -43,6 +43,9 @@
 #define CS_PULLUP          OPTION_GET(NUMBER, cs_pullup)
 #define CS_PUSHPULL        OPTION_GET(NUMBER, cs_pushpull)
 
+#define SPEED_LOW          OPTION_GET(NUMBER, speed_low_hz)
+#define SPEED_HIGH         OPTION_GET(NUMBER, speed_high_hz)
+
 #if CS_PORT != 0xFF
 
 #define CS_USE     1
@@ -96,4 +99,5 @@ static const struct spid_ops spid_ops = {
     .init = spi_dev0_probe,
 };
 
-SPI_DEV_DEF(SPI_DEV_NAME, &spid_ops, NULL, SPI_BUS_NUM, SPI_DEV_NUM, CS_PIN_DESC_PTR);
+SPI_DEV_DEF_WITH_SPEEDS(SPI_DEV_NAME, &spid_ops, NULL, SPI_BUS_NUM, SPI_DEV_NUM,
+    CS_PIN_DESC_PTR, SPEED_LOW, SPEED_HIGH);

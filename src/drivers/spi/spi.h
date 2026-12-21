@@ -43,13 +43,22 @@ enum spi_pol_phase_t {
 	SPI_MODE_3 = 0x03, /* CPOL = 1, CPHA = 1 */
 };
 
+enum spi_speed {
+	SPI_SPEED_LOW,
+	SPI_SPEED_HIGH,
+};
+
 struct spi_device {
 	struct char_dev               cdev;
 
 	uint32_t                      spid_flags;
 	bool                          spid_is_master;
 	int                           spid_bits_per_word;
-	int                           spid_clk_freq;
+	/* Selected SCLK limit in Hz, zero for the controller default. */
+	uint32_t                      spid_clk_freq;
+	/* Configured SCLK frequencies in Hz, zero when unspecified. */
+	uint32_t                      spid_speed_low_hz;
+	uint32_t                      spid_speed_high_hz;
 	int                           spid_polarity;
 
 	const struct spid_ops        *spid_ops;
@@ -97,6 +106,8 @@ extern int spi_transfer(struct spi_device *dev, uint8_t *in, uint8_t *out,
 extern int spi_select(struct spi_device *dev, int cs);
 extern int spi_set_master_mode(struct spi_device *dev);
 extern int spi_set_slave_mode(struct spi_device *dev);
+/* Select a configured speed for subsequent transfers. */
+extern int spi_set_speed(struct spi_device *dev, enum spi_speed speed);
 
 __END_DECLS
 
@@ -107,9 +118,16 @@ extern const struct char_dev_ops __spi_cdev_ops;
 
 /* Note: if you get linker error like "redefinition of 'spi_device0'"
  * then you should reconfig system so SPI bus indecies do not overlap */
-#define SPI_DEV_DEF(name, ops, priv, bus_idx, dev_idx, cs_pin)              \
+#define SPI_DEV_DEF(name, ops, priv, bus_idx, dev_idx, cs_pin) \
+	SPI_DEV_DEF_WITH_SPEEDS(name, ops, priv, bus_idx, dev_idx, cs_pin, 0, 0)
+
+#define SPI_DEV_DEF_WITH_SPEEDS(name, ops, priv, bus_idx, dev_idx, cs_pin, \
+    low_hz, high_hz)                                                        \
 	struct spi_device SPID_STR_NAME(bus_idx, dev_idx) = {                   \
 	    .cdev = CHAR_DEV_INIT(MACRO_STRING(name), &__spi_cdev_ops),         \
+	    .spid_speed_low_hz = low_hz,                                        \
+	    .spid_clk_freq = low_hz,                                            \
+	    .spid_speed_high_hz = high_hz,                                      \
 	    .spid_ops = ops,                                                    \
 	    .spid_priv = priv,                                                  \
 	    .spid_bus_num = bus_idx,                                            \

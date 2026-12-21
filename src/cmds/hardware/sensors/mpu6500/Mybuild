@@ -1,7 +1,7 @@
 package embox.cmd.hardware.sensors
 
 @AutoCmd
-@Cmd(name="mpu6500", help="Read and check MPU6500 WHO_AM_I")
+@Cmd(name="mpu6500", help="Check MPU6500 ID, samples (-s) or FIFO (-f, -l)")
 module mpu6500 {
 	source "mpu6500.c"
 
