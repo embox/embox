@@ -43,13 +43,8 @@ endif
 
 # Enable garbage collection of unused input sections
 EMBOX_IMPORTED_LDFLAGS_FULL := -Wl,--gc-sections
-
-LD_DISABLE_RELAXATION ?= n
-ifeq ($(LD_DISABLE_RELAXATION),y)
+# Reduce configuration time for external projects
 EMBOX_IMPORTED_LDFLAGS_FULL += -Wl,--no-relax
-else
-EMBOX_IMPORTED_LDFLAGS_FULL += -Wl,--relax
-endif
 
 # Escape backticks to prevent command substitution (for example `pwd`).
 escape_backticks = $(strip $(subst `,\`,$1))
