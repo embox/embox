@@ -3,7 +3,7 @@ package embox.arch.riscv.kernel
 module entry {
 	option string log_level="LOG_EMERG"
 	option number tvec_alignment=2
-	option boolean save_fpu_regs = false
+	option boolean save_fpu_regs=true
 
 	@IncludeExport(path="riscv")
 	source "exception.h"
