@@ -7,20 +7,22 @@
 
 #include <errno.h>
 #include <pthread.h>
+#include <kernel/thread/types.h>
 
 int pthread_attr_setstackaddr(pthread_attr_t *attr, void *stackaddr) {
-	return -ENOSYS;
+	return ENOTSUP;
 }
 
 int pthread_attr_setstacksize(pthread_attr_t *attr, size_t stacksize) {
-#if 0
-	return -ENOSYS;
-#endif
+	if (!attr || stacksize < PTHREAD_STACK_MIN || stacksize > THREAD_DEFAULT_STACK_SIZE) {
+		return EINVAL;
+	}
+	attr->stack_size = stacksize;
 	return 0;
 }
 
 int pthread_attr_setstack(pthread_attr_t *attr, void *stackaddr, size_t stacksize) {
-	return -ENOSYS;
+	return ENOTSUP;
 }
 
 int pthread_attr_getstackaddr(const pthread_attr_t *attr, void **stackaddr) {
