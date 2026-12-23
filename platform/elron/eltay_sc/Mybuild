@@ -1,0 +1,33 @@
+package platform.elron
+
+module eltay_sc_boot extends embox.arch.aarch64.reset_handler {
+	option number uart_base = 0x01750000
+	option number pl011 = 0
+	option number counter_hz = 27000000
+	source "entry.S"
+	source "boot.h"
+	@IncludeExport(path="drivers") source "eltay_sc.h"
+	@Cflags("-mgeneral-regs-only")
+	@Cflags("-fno-builtin")
+	@Cflags("-mcmodel=small")
+	source "early.c"
+	@Cflags("-mgeneral-regs-only")
+	@Cflags("-fno-builtin")
+	@Cflags("-mcmodel=small")
+	source "uboot.c"
+	@Cflags("-mgeneral-regs-only")
+	@Cflags("-fno-builtin")
+	@Cflags("-mcmodel=small")
+	source "fdt.c"
+	@NoRuntime depends embox.arch.aarch64.cache
+	depends platform.elron.drivers.mcom03_sip
+	depends embox.arch.aarch64.mmu
+}
+
+module eltay_sc_liveness {
+	source "liveness.c"
+	depends eltay_sc_boot
+	depends embox.kernel.thread.core
+	depends embox.kernel.timer.sleep
+	depends embox.lib.printk
+}

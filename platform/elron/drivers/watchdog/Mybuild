@@ -1,0 +1,11 @@
+package platform.elron.drivers
+
+module mcom03_sip {
+	@IncludeExport(path="drivers") source "mcom03_sip_watchdog.h"
+	@Cflags("-mgeneral-regs-only")
+	@Cflags("-fno-builtin")
+	source "mcom03_sip.c"
+	@Cflags("-mgeneral-regs-only")
+	@Cflags("-fno-builtin")
+	source "mcom03_wdt_core.c"
+}
