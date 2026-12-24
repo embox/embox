@@ -42,8 +42,8 @@ riscv_trap_handler:
 	REG_S   t0, EXCPT_CTX_STATUS_OFFSET(sp)
 	REG_S   t1, EXCPT_CTX_CAUSE_OFFSET(sp)
 	REG_S   t2, EXCPT_CTX_EPC_OFFSET(sp)
-#if SAVE_FPU_REGS
-#ifdef __riscv_f
+
+#if defined(__riscv_f) && SAVE_FPU_REGS
 	/* Check if [m|s]status.FS is Clean or Dirty */
 	lui     t4, (CSR_STATUS_FS_USED >> 12)
 	and     t5, t0, t4
@@ -51,13 +51,8 @@ riscv_trap_handler:
 
 	/* Store caller-saved F registers */
 	store_caller_saved_f base=sp, offset=EXCPT_CTX_F_OFFSET
-
-	/* [m|s]status.FS = Clean */
-	lui     t4, ((CSR_STATUS_FS_DIRTY ^ CSR_STATUS_FS_CLEAN) >> 12)
-	csrc    CSR_STATUS, t4
 1:
-#endif /* __riscv_f */
-#endif /* SAVE_FPU_REGS */
+#endif
 
 	/* Check [m|s]cause.INT bit (MSB) */
 	blt     t1, zero, 2f
@@ -79,24 +74,20 @@ riscv_trap_exit:
 	REG_L   t0, EXCPT_CTX_STATUS_OFFSET(sp)
 	REG_L   t1, EXCPT_CTX_CAUSE_OFFSET(sp)
 	REG_L   t2, EXCPT_CTX_EPC_OFFSET(sp)
-	csrrw   t3, CSR_STATUS, t0
+	csrw    CSR_STATUS, t0
 	csrw    CSR_CAUSE, t1
 	csrw    CSR_EPC, t2
 
-#if SAVE_FPU_REGS
-#ifdef __riscv_f
-	/* Check if (old FS == Dirty) and (new FS == Dirty) */
-	lui     t4, (CSR_STATUS_FS_DIRTY >> 12)
-	and     t5, t0, t3
-	and     t5, t5, t4
-	xor     t5, t5, t4
-	bnez    t5, 3f
+#if defined(__riscv_f) && SAVE_FPU_REGS
+	/* Check if old [m|s]status.FS is Clean or Dirty */
+	lui     t4, (CSR_STATUS_FS_USED >> 12)
+	and     t5, t0, t4
+	beqz    t5, 3f
 
 	/* Load caller-saved F registers */
 	load_caller_saved_f base=sp, offset=EXCPT_CTX_F_OFFSET
 3:
-#endif /* __riscv_f */
-#endif /* SAVE_FPU_REGS */
+#endif
 
 	/* Load ra register */
 	REG_L   ra, EXCPT_CTX_RA_OFFSET(sp)
