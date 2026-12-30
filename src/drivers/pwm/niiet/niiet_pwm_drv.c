@@ -312,8 +312,14 @@ static int niiet_pwm_set_duty_array(struct pwm_device *dev, int chan_num,
 	if (!dev->pwmd_dma_dev[chan_num]) {
 		return 0;
 	}
-
+    
 	priv = dev->pwmd_priv;
+
+    if (priv->dma_flags & NIIET_PWM_DMA_PREPARED ) {
+        return 0;
+    }
+
+    niiet_pwm_disable(dev, 1 << chan_num);
 
 	regs = (void *)dev->pwmd_desc->pwmd_base_addr;
 	capcom_reg = &regs->CAPCOM[chan_num];
