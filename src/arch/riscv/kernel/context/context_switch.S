@@ -59,10 +59,6 @@ context_switch:
 	/* Load fcsr register */
 	lw      t0, __CTX_FCSR_OFFSET(a1)
 	fscsr   t0
-
-	/* [m|s]status.FS = Dirty */
-	lui     t1, (CSR_STATUS_FS_DIRTY >> 12)
-	csrs    CSR_STATUS, t1
 2:
 #endif
 
